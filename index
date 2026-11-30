@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Warring States: Struggle for Unification (HI363)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- STATE SELECTION SCREEN -->
+  <div id="start-screen" class="screen active">
+    <div class="container center-box">
+      <h1>Warring States: Struggle for Unification</h1>
+      <p class="subtitle">c. 475 – 221 BCE • Real-Time Kingdom & Strategy Simulation</p>
+      <p class="intro-text">
+        Choose one of the three great powers of the Warring States period. Tend your kingdom in real time,
+        weather historical crises, raid rival states, and build enough strength to survive the Era IV
+        endgame confrontation against the Qin Hegemon.
+      </p>
+
+      <div class="state-grid">
+        <div class="card state-card" onclick="startGame('qin')">
+          <h2>Qin (秦)</h2>
+          <span class="badge">Legalism</span>
+          <p>Western frontier powerhouse. Adopts Shang Yang's strict agricultural and military reforms.</p>
+          <ul>
+            <li><strong>Trait:</strong> +25% Wheat production</li>
+            <li><strong>Endgame:</strong> Face the Six-State Coalition</li>
+          </ul>
+          <button class="btn primary">Rule as Qin</button>
+        </div>
+
+        <div class="card state-card" onclick="startGame('chu')">
+          <h2>Chu (楚)</h2>
+          <span class="badge">Daoism & Southern Traditions</span>
+          <p>Vast southern kingdom rich in land, waterways, and distinct ritual culture.</p>
+          <ul>
+            <li><strong>Trait:</strong> +30% Population growth rate</li>
+            <li><strong>Endgame:</strong> Defeat Qin to rewrite history</li>
+          </ul>
+          <button class="btn primary">Rule as Chu</button>
+        </div>
+
+        <div class="card state-card" onclick="startGame('qi')">
+          <h2>Qi (齊)</h2>
+          <span class="badge">Confucianism & Jixia Academy</span>
+          <p>Wealthy eastern coastal state and sponsor of the Hundred Schools of Thought.</p>
+          <ul>
+            <li><strong>Trait:</strong> +25% Wood & Metal output</li>
+            <li><strong>Endgame:</strong> Defeat Qin to rewrite history</li>
+          </ul>
+          <button class="btn primary">Rule as Qi</button>
+        </div>
+      </div>
+
+      <button class="btn secondary" onclick="openBibliography()">View Primary Sources & Bibliography</button>
+    </div>
+  </div>
+
+  <!-- MAIN GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <header class="top-bar">
+      <div>
+        <strong id="hud-state">State: Qin</strong>
+        <span id="hud-philosophy" class="badge">Philosophy: Early Zhou Tradition</span>
+      </div>
+      <div class="era-display">
+        <span id="hud-era">Era I: Early Partition (475–403 BCE)</span>
+        <span id="hud-timer">Time: 00:00</span>
+      </div>
+      <div>
+        <button class="btn small secondary" onclick="togglePause()" id="pause-btn">Pause</button>
+        <button class="btn small secondary" onclick="openBibliography()">Primary Sources</button>
+      </div>
+    </header>
+
+    <main class="container game-layout">
+      <!-- RESOURCE DASHBOARD -->
+      <section class="card resource-bar">
+        <div class="res-item">
+          <span class="res-label">Wheat (Food)</span>
+          <span class="res-val" id="res-wheat">100</span>
+          <span class="res-rate" id="rate-wheat">+2.0/s</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Wood</span>
+          <span class="res-val" id="res-wood">60</span>
+          <span class="res-rate" id="rate-wood">+1.5/s</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Metal</span>
+          <span class="res-val" id="res-metal">30</span>
+          <span class="res-rate" id="rate-metal">+0.8/s</span>
+        </div>
+        <div class="res-item">
+          <span class="res-label">Population</span>
+          <span class="res-val" id="res-pop">200</span>
+          <span class="res-rate" id="rate-pop">+1.0/s</span>
+        </div>
+        <div class="res-item highlight">
+          <span class="res-label">Combat Power (50% Pop)</span>
+          <span class="res-val" id="res-power">100</span>
+          <span class="res-rate">Conscripted Levy</span>
+        </div>
+      </section>
+
+      <!-- LEFT COLUMN: KINGDOM TENDING & BUILDINGS -->
+      <section class="card">
+        <h3>1. Kingdom Tending & Infrastructure</h3>
+        <p class="hint">Gather resources manually or construct upgrades to boost passive generation.</p>
+
+        <div class="action-row">
+          <button class="btn" onclick="manualGather('wheat')">Harvest Wheat (+12)</button>
+          <button class="btn" onclick="manualGather('wood')">Fell Timber (+10)</button>
+          <button class="btn" onclick="manualGather('metal')">Smelt Bronze/Iron (+6)</button>
+        </div>
+
+        <hr />
+
+        <div class="upgrade-list" id="upgrade-list">
+          <!-- Populated dynamically by game.js -->
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: MILITARY RAIDS & ENDGAME BOSS -->
+      <section class="card">
+        <h3>2. Military Operations (Rock-Paper-Scissors)</h3>
+        <p class="hint">
+          Pick a tactical formation and launch raids on neighboring states for loot.
+          <strong>Chariot > Crossbow > Pike > Chariot.</strong>
+        </p>
+
+        <label class="formation-label">Select Your Battle Formation:</label>
+        <div class="formation-picker">
+          <button class="btn formation-btn selected" data-form="chariot" onclick="selectFormation('chariot')">
+            Chariot Charge
+          </button>
+          <button class="btn formation-btn" data-form="crossbow" onclick="selectFormation('crossbow')">
+            Crossbow Volley
+          </button>
+          <button class="btn formation-btn" data-form="pike" onclick="selectFormation('pike')">
+            Pike Phalanx
+          </button>
+        </div>
+
+        <div class="raid-box">
+          <h4>Launch Offensive Raid</h4>
+          <p id="raid-info">Target Power: ~120 | Reward: Wheat, Wood & Metal</p>
+          <button class="btn primary" onclick="launchRaid()">Raid Rival Border</button>
+        </div>
+
+        <div class="boss-box" id="boss-box">
+          <h4 id="boss-title">Endgame Boss: The Qin War Machine (Locked until Era IV)</h4>
+          <p id="boss-desc">Required Recommended Combat Power: <strong>1,200+</strong></p>
+          <button class="btn danger" id="boss-btn" onclick="fightEndgameBoss()" disabled>
+            Unlocks in Era IV
+          </button>
+        </div>
+
+        <hr />
+        <h4>Chronicle Log</h4>
+        <div id="event-log" class="event-log"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- POP-UP MODAL (HISTORICAL EVENTS, CRISES, BIBLIOGRAPHY, ENDING) -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-card">
+      <span id="modal-tag" class="badge">Historical Chronicle</span>
+      <h2 id="modal-title">Event Title</h2>
+      <p id="modal-body">Event description goes here.</p>
+
+      <div id="modal-source-box" class="source-box hidden">
+        <strong>Primary Source Record:</strong>
+        <p id="modal-source-quote"></p>
+        <small id="modal-source-citation"></small>
+      </div>
+
+      <div id="modal-actions" class="modal-actions">
+        <button class="btn primary" onclick="closeModal()">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
