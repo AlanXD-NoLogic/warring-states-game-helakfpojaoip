@@ -19,113 +19,36 @@
       <h1>Warring States: Struggle for Unification</h1>
       <p class="subtitle">c. 475 – 221 BCE • Real-Time Kingdom & Strategy Simulation</p>
       <p class="intro-text">
-        Choose one of the three great powers of the Warring States period. Tend your kingdom in real time,
+        Choose one of the seven kingdoms of the Warring States period. Tend your realm in real time,
         weather historical crises, raid rival states, and build enough strength to survive the Era IV
         endgame confrontation against the Qin Hegemon.
       </p>
 
       <div class="title-actions">
-        <button class="btn primary large" onclick="openMapScreen()">Play</button>
+        <button class="btn primary large" onclick="openStateSelectScreen()">Play</button>
         <button class="btn secondary" onclick="openBibliography()">Primary Sources</button>
         <button class="btn secondary" onclick="openHowToPlay()">How to Play</button>
       </div>
     </div>
   </div>
 
-  <!-- INTERACTIVE WARRING STATES MAP SELECTION SCREEN -->
-  <div id="map-screen" class="screen">
+  <!-- STATE SELECTION CARDS SCREEN (ALL 7 WARRING STATES) -->
+  <div id="select-screen" class="screen">
     <header class="top-bar">
-      <h2 class="map-heading">Select Your State</h2>
+      <h2 class="select-heading">Select Your Kingdom (All Seven States)</h2>
       <div>
         <button class="btn small secondary" onclick="backToTitle()">Back to Title</button>
       </div>
     </header>
 
-    <main class="container map-layout">
-      <section class="card map-panel">
-        <div class="china-map-board" id="china-map-board" aria-label="Interactive map of Warring States China">
-          <img
-            src="china%20map%2C%20warring.png"
-            alt="Map of the Warring States period"
-            class="china-map-img"
-            id="base-map-img"
-          />
+    <main class="container">
+      <p class="hint border-note">
+        <strong>Historical Note on Borders:</strong> Warring States territories shifted repeatedly across 475–221 BCE as Jin partitioned into Han, Wei, and Zhao and rival kingdoms expanded or lost frontier marches—so each state is presented here as a playable kingdom card with its historical strengths and bonuses rather than a fixed static border.
+      </p>
 
-          <!-- Invisible Rectangles Around Each State Name -->
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 53%; top: 21%; width: 7%; height: 6%;"
-            aria-label="Yan"
-            onmouseenter="inspectTerritory('yan')"
-            onclick="clickWipTerritory('yan')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 42%; top: 28%; width: 9%; height: 7%;"
-            aria-label="Zhao"
-            onmouseenter="inspectTerritory('zhao')"
-            onclick="clickWipTerritory('zhao')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 42%; top: 47%; width: 8%; height: 7%;"
-            aria-label="Wei"
-            onmouseenter="inspectTerritory('wei')"
-            onclick="clickWipTerritory('wei')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 39%; top: 58%; width: 7%; height: 6%;"
-            aria-label="Han"
-            onmouseenter="inspectTerritory('han')"
-            onclick="clickWipTerritory('han')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 25%; top: 66%; width: 11%; height: 10%;"
-            aria-label="Qin"
-            onmouseenter="inspectTerritory('qin')"
-            onclick="selectPlayableState('qin')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 57%; top: 41%; width: 7%; height: 7%;"
-            aria-label="Qi"
-            onmouseenter="inspectTerritory('qi')"
-            onclick="selectPlayableState('qi')"
-          ></button>
-
-          <button
-            type="button"
-            class="state-hitbox"
-            style="left: 52%; top: 73%; width: 10%; height: 9%;"
-            aria-label="Chu"
-            onmouseenter="inspectTerritory('chu')"
-            onclick="selectPlayableState('chu')"
-          ></button>
-        </div>
-      </section>
-
-      <aside class="card inspector-panel" id="territory-inspector">
-        <span id="insp-status" class="badge">Territory Inspector</span>
-        <h3 id="insp-title">Hover over a state on the map</h3>
-        <p id="insp-state"><strong>State:</strong> —</p>
-        <p id="insp-bonus"><strong>State Bonus:</strong> —</p>
-        <p id="insp-desc" class="hint">
-          Move your cursor over any state on the map to read its territory details, state bonus, and historical overview.
-        </p>
-      </aside>
+      <div class="state-cards-grid" id="state-cards-grid">
+        <!-- Populated dynamically by game.js -->
+      </div>
     </main>
   </div>
 
