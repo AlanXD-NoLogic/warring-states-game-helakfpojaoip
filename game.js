@@ -5,18 +5,18 @@ const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
   forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
-  crisisIntervalSeconds: 40,      // Roll an event every 32 seconds
+  crisisIntervalSeconds: 40,      // Roll an event every 40 seconds
   upgradeCostGrowth: 1.24,        // Upgrade cost growth per level
-  wheatUpkeepPerPop: 0.0095,       // Wheat consumed per pop per second (kept unchanged)
+  wheatUpkeepPerPop: 0.0095,      // Wheat consumed per pop per second
   wheatUpkeepPopScale: 0.00006,   // Extra upkeep strain as population grows large
-  wheatStallPerPop: 0.30,         // Below (0.30 * pop) Wheat, population growth stalls (kept unchanged)
+  wheatStallPerPop: 0.30,         // Below (0.30 * pop) Wheat, population growth stalls
   wheatFaminePerPop: 0.10,        // Below (0.10 * pop) Wheat, population actively declines!
   famineDecayPerSec: 0.008,       // 0.8% population loss per second during active famine
-  lootScalePerMinute: 0.14,       // Scaled-down loot growth per minute elapsed
-  lootScalePerEra: 0.15,          // Scaled-down loot bonus per era
-  lootScalePerRaidWin: 0.03,      // Scaled-down bonus per raid won
-  lossScalePerMinute: 0.22,       // Scaled-up disaster & loss scaling per minute (+22%/min)
-  lossScalePerEra: 0.18,          // Scaled-up disaster & loss scaling per era (+18%/era)
+  lootScalePerMinute: 0.18,       // Slightly bumped loot growth per minute elapsed
+  lootScalePerEra: 0.20,          // Slightly bumped loot bonus per era
+  lootScalePerRaidWin: 0.045,     // Slightly bumped bonus per raid won
+  lossScalePerMinute: 0.22,       // Disaster & loss scaling per minute (+22%/min)
+  lossScalePerEra: 0.18,          // Disaster & loss scaling per era (+18%/era)
   decreeDurationSeconds: 25,      // Reform decree active window
   decreeCooldownSeconds: 55,      // Cooldown between decrees
   fortifyCooldownSeconds: 45,     // Cooldown between frontier fortifications
@@ -233,7 +233,7 @@ function selectPlayableState(stateKey) {
 let game = null;
 let loopId = null;
 
-// Base costs follow an approximate 1 : 3 : 2.5 ratio (Wood : Wheat : Metal)
+// Base costs follow an approximate 1 : 3 : 1.5 ratio (Wood : Wheat : Metal)
 function createInitialState(stateKey) {
   const tpl = STATES[stateKey];
   return {
@@ -261,10 +261,10 @@ function createInitialState(stateKey) {
     formation: "chariot",
     raidsWon: 0,
     buildings: [
-      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 10, baseWheat: 30, baseMetal: 25, perSec: 3.5, resKey: "wheat", label: "Wheat" },
-      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 8, baseWheat: 24, baseMetal: 20, perSec: 2.5, resKey: "wood", label: "Wood" },
-      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 12, baseWheat: 36, baseMetal: 30, perSec: 1.6, resKey: "metal", label: "Metal" },
-      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 14, baseWheat: 42, baseMetal: 35, perSec: 1.8, resKey: "pop", label: "Pop growth" }
+      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 10, baseWheat: 30, baseMetal: 15, perSec: 3.5, resKey: "wheat", label: "Wheat" },
+      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 8, baseWheat: 24, baseMetal: 12, perSec: 2.5, resKey: "wood", label: "Wood" },
+      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 12, baseWheat: 36, baseMetal: 18, perSec: 1.6, resKey: "metal", label: "Metal" },
+      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 14, baseWheat: 42, baseMetal: 21, perSec: 1.8, resKey: "pop", label: "Pop growth" }
     ]
   };
 }
@@ -305,13 +305,9 @@ function getTimeDevastationScale() {
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
 }
 
-// Scales incoming rival raid power with time, era, and player strength (capped below endgame boss)
-function getRivalRaidPower() {
-  const minutesElapsed = game.elapsedSeconds / 60;
-  const baseScale = 140 + (game.era * 320) + (minutesElapsed * 420) + (game.raidsWon * 140);
-  const playerFactor = getCombatPower() * (0.45 + (game.era * 0.08));
-  const bossCap = (game.stateKey === "qin" ? CONFIG.coalitionBossCombatPower : CONFIG.qinBossCombatPower) * 0.85;
-  return Math.min(bossCap, Math.floor(baseScale + playerFactor));
+// Enemy raid power matches player's combat power rounded down to the nearest 100
+function getMatchedRaidPower() {
+  return Math.max(100, Math.floor(getCombatPower() / 100) * 100);
 }
 
 function getWheatThresholds() {
@@ -537,14 +533,14 @@ function triggerRandomEvent() {
   } else {
     const rivals = ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
     const rivalName = rivals[Math.floor(Math.random() * rivals.length)];
-    const enemyPower = Math.floor(getRivalRaidPower() * (0.9 + Math.random() * 0.25));
+    const enemyPower = getMatchedRaidPower();
     const forms = ["chariot", "crossbow", "pike"];
     const enemyForm = forms[Math.floor(Math.random() * forms.length)];
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
     if (result.won) {
-      const lootWheat = Math.floor(35 * lootScale);
-      const lootMetal = Math.floor(20 * lootScale);
+      const lootWheat = Math.floor(45 * lootScale);
+      const lootMetal = Math.floor(26 * lootScale);
       game.metal += lootMetal;
       game.wheat += lootWheat;
       logEvent(`Repelled ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
@@ -646,16 +642,16 @@ function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
 function getRaidRewardPreview() {
   const lootScale = getLootScale();
   return {
-    wheat: Math.floor((45 + game.era * 18) * lootScale),
-    wood: Math.floor((35 + game.era * 12) * lootScale),
-    metal: Math.floor((20 + game.era * 9) * lootScale)
+    wheat: Math.floor((60 + game.era * 24) * lootScale),
+    wood: Math.floor((48 + game.era * 16) * lootScale),
+    metal: Math.floor((28 + game.era * 12) * lootScale)
   };
 }
 
 function launchRaid() {
   if (!game || game.paused || game.gameOver) return;
   const scale = getTimeDevastationScale();
-  const enemyPower = Math.floor(110 + game.era * 145 + game.raidsWon * 45);
+  const enemyPower = getMatchedRaidPower();
   const forms = ["chariot", "crossbow", "pike"];
   const enemyForm = forms[Math.floor(Math.random() * forms.length)];
   const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
@@ -675,7 +671,7 @@ function launchRaid() {
     game.pop = Math.max(60, game.pop - popLoss);
     game.wheat -= wheatLoss;
     game.metal -= metalLoss;
-    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop, ${wheatLoss} Wheat, ${metalLoss} Metal.`);
+    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower.toLocaleString()}) beat ${formatForm(game.formation)} (${result.playerEff.toLocaleString()}). Lost ${popLoss} Pop, ${wheatLoss} Wheat, ${metalLoss} Metal.`);
   }
   renderAll();
 }
@@ -832,10 +828,10 @@ function renderAll() {
     ? `Fortify Cooldown (${game.fortifyCooldown}s)`
     : "Fortify & Scout (35 Wood, 20 Metal)";
 
-  const nextEnemyEst = 110 + game.era * 145 + game.raidsWon * 45;
+  const matchedRaidPower = getMatchedRaidPower();
   const rewardPreview = getRaidRewardPreview();
   document.getElementById("raid-info").textContent =
-    `Rival ~${nextEnemyEst} | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
+    `Rival Power: ${matchedRaidPower.toLocaleString()} (Random Formation) | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
 
   const list = document.getElementById("upgrade-list");
   list.innerHTML = "";
@@ -921,6 +917,6 @@ function openHowToPlay() {
   showModal(
     "Controls & Rules",
     "How to Play",
-    "1. Click Play to choose from all seven Warring States cards, each with its own starting bonus and Era II reform.\n2. Larger populations consume more Wheat. If Wheat drops below 30% of your Population, growth stalls; below 10%, famine reduces Population.\n3. Building upgrades cost Wood, Wheat, and Metal (~1:3:2.5 ratio)—watch your Wheat reserves when building!\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
+    "1. Click Play to choose from all seven Warring States cards, each with its own starting bonus and Era II reform.\n2. Larger populations consume more Wheat. If Wheat drops below 30% of your Population, growth stalls; below 10%, famine reduces Population.\n3. Building upgrades cost Wood, Wheat, and Metal (~1:3:1.5 ratio), and raids match your power rounded down to the nearest 100 against a random formation.\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
   );
 }
