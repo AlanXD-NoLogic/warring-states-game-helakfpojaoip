@@ -42,7 +42,7 @@ const STATES = {
     era2Event: {
       title: "Your Advisors Adopt Legalism (c. 359 BCE)",
       body: "Duke Xiao appoints Shang Yang to overhaul Qin law. Agriculture and military merit are rewarded above aristocratic birthright (+25% Wheat & Population growth).",
-      quote: "“If the people are engaged in agriculture and warfare, the state will become rich and strong.”",
+      quote: "'If the people are engaged in agriculture and warfare, the state will become rich and strong.'",
       citation: "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017), chap. 3.",
       effect: (s) => { s.wheatMult += 0.25; s.popMult += 0.25; }
     }
@@ -61,7 +61,7 @@ const STATES = {
     era2Event: {
       title: "Southern Ritual & Daoist Thought Flourish",
       body: "Across the Yangtze basin, Chu scholars and poets embrace harmony with the natural Way and distinct southern traditions (+30% Wheat & Wood output).",
-      quote: "“The highest good is like water. Water gives benefit to the ten thousand things and does not contend.”",
+      quote: "'The highest good is like water. Water gives benefit to the ten thousand things and does not contend.'",
       citation: "Laozi, Daodejing, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey, 2nd ed. (New York: Free Press, 1993), 28.",
       effect: (s) => { s.wheatMult += 0.3; s.woodMult += 0.3; }
     }
@@ -80,7 +80,7 @@ const STATES = {
     era2Event: {
       title: "Founding of the Jixia Academy (c. 360s BCE)",
       body: "King Xuan of Qi sponsors hundreds of scholars—including Mencius and Xunzi—turning Qi into the intellectual capital of China (+30% Metal & Wood output).",
-      quote: "“If Your Majesty practices humane government toward the people, they will love their superiors and die for their leaders.”",
+      quote: "'If Your Majesty practices humane government toward the people, they will love their superiors and die for their leaders.'",
       citation: "Mencius, Mencius, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey, 2nd ed. (New York: Free Press, 1993), 24.",
       effect: (s) => { s.woodMult += 0.3; s.metalMult += 0.3; }
     }
@@ -99,7 +99,7 @@ const STATES = {
     era2Event: {
       title: "King Wuling's Cavalry & Border Reforms",
       body: "Zhao adopts mounted archer tactics and mobile frontier garrisons along its northern marches (+20% Population growth & +20% Metal output).",
-      quote: "“A man who adheres to old customs is not fit to lead the multitude; one who follows ancient laws cannot discuss changing times.”",
+      quote: "'A man who adheres to old customs is not fit to lead the multitude; one who follows ancient laws cannot discuss changing times.'",
       citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Zhao, trans. Burton Watson.",
       effect: (s) => { s.popMult += 0.2; s.metalMult += 0.2; }
     }
@@ -118,7 +118,7 @@ const STATES = {
     era2Event: {
       title: "Li Kui's Canon of Laws & Agricultural Push",
       body: "Wei codifies law and intensifies intensive farming across the Central Plain to maximize grain yields (+20% Wheat & +15% Population growth).",
-      quote: "“If the land is not fully cultivated, the state will suffer poverty; if soldiers are not trained, it will face danger.”",
+      quote: "'If the land is not fully cultivated, the state will suffer poverty; if soldiers are not trained, it will face danger.'",
       citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
       effect: (s) => { s.wheatMult += 0.2; s.popMult += 0.15; }
     }
@@ -137,7 +137,7 @@ const STATES = {
     era2Event: {
       title: "Shen Buhai's Bureaucratic Oversight",
       body: "Han tightens administrative accountability and weapons inspection across its central foundries (+25% Metal output & +10% Wood output).",
-      quote: "“The ruler holds authority and method; ministers are judged strictly by their assigned duties.”",
+      quote: "'The ruler holds authority and method; ministers are judged strictly by their assigned duties.'",
       citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
       effect: (s) => { s.metalMult += 0.25; s.woodMult += 0.1; }
     }
@@ -156,7 +156,7 @@ const STATES = {
     era2Event: {
       title: "Fortifying the Northeastern Frontier",
       body: "Yan timber works and frontier settlements expand along the northern hills and river valleys (+20% Wood & +20% Wheat output).",
-      quote: "“Secure the outer marches first, and the inner hearth will remain unshaken.”",
+      quote: "'Secure the outer marches first, and the inner hearth will remain unshaken.'",
       citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Yan, trans. Burton Watson.",
       effect: (s) => { s.woodMult += 0.2; s.wheatMult += 0.2; }
     }
@@ -316,7 +316,6 @@ function getRates() {
   const eraBoost = 1 + (game.era - 1) * 0.14;
 
   const grossWheat = (b.farms * 3.5) * game.wheatMult * decreeMult * eraBoost;
-  // Tuned-down population upkeep so late-game populations can grow much higher
   const perCapitaRate = CONFIG.wheatUpkeepPerPop + (game.pop * CONFIG.wheatUpkeepPopScale * 0.01);
   const wheatUpkeep = game.pop * perCapitaRate;
   const netWheatRate = grossWheat - wheatUpkeep;
@@ -326,7 +325,7 @@ function getRates() {
 
   const { stallThreshold, famineThreshold } = getWheatThresholds();
   let popRate = 0;
-  let foodState = "fed"; // "fed" | "stalled" | "famine"
+  let foodState = "fed";
 
   if (game.wheat < famineThreshold) {
     foodState = "famine";
@@ -375,7 +374,6 @@ function gameTick() {
     advanceEra(targetEra);
   }
 
-  // At 10:00 (600s), if the player hasn't attacked yet, the Endgame Boss invades automatically!
   if (game.elapsedSeconds >= CONFIG.forcedEndgameSeconds && !game.gameOver) {
     renderAll();
     fightEndgameBoss(true);
@@ -437,7 +435,7 @@ function advanceEra(newEra) {
       "Era III Tech Breakthrough",
       "Your Artisans Master Cast-Iron Tools & Trigger Crossbows",
       "Mass-produced iron plowshares boost harvests while bronze crossbow triggers transform infantry warfare (+200 Wheat, +120 Metal).",
-      "“With a strong crossbow and a sharp sword, a single soldier can hold a narrow pass against many.”",
+      "'With a strong crossbow and a sharp sword, a single soldier can hold a narrow pass against many.'",
       "Sima Qian, Records of the Grand Historian (Shiji), trans. Burton Watson (New York: Columbia University Press, 1993)."
     );
   } else if (newEra === 4) {
@@ -450,7 +448,7 @@ function advanceEra(newEra) {
       "Era IV: The Final Struggle",
       "The Wars of Unification Begin (260–221 BCE)",
       `The smaller states have fallen. You may launch your offensive now—or keep building until 10:00, when ${enemyTitle} will march on your borders automatically!`,
-      "“All under Heaven has long suffered from endless war; only a single ruler can bring peace to the four seas.”",
+      "'All under Heaven has long suffered from endless war; only a single ruler can bring peace to the four seas.'",
       "Sima Qian, Records of the Grand Historian (Shiji), Annals of Qin."
     );
   }
@@ -482,7 +480,7 @@ function triggerRandomEvent() {
       "Natural Disaster",
       "The Yellow River Breaks Its Dikes!",
       `Heavy rains have flooded farmlands and washed away wooden embankments (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
-      "“In autumn the waters rose and overflowed the dikes, submerging fields and dwellings across the plain.”",
+      "'In autumn the waters rose and overflowed the dikes, submerging fields and dwellings across the plain.'",
       "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
   } else if (evId === "drought") {
@@ -494,7 +492,7 @@ function triggerRandomEvent() {
       "Agricultural Crisis",
       "Drought and Locusts Strike the Countryside",
       `Swarms of locusts devour summer crops before harvest (-${wheatLoss} Wheat).`,
-      "“A great drought parched the earth; locusts darkened the sky and consumed the grain.”",
+      "'A great drought parched the earth; locusts darkened the sky and consumed the grain.'",
       "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables."
     );
   } else if (evId === "pestilence") {
@@ -506,7 +504,7 @@ function triggerRandomEvent() {
       "Demographic Crisis",
       "Pestilence Spreads Through the Capital",
       `A seasonal epidemic weakens your cities and reduces available conscripts (-${popLoss} Population).`,
-      "“When famine and unburied dead follow war, pestilence inevitably afflicts the people.”",
+      "'When famine and unburied dead follow war, pestilence inevitably afflicts the people.'",
       "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
     );
   } else if (evId === "earthquake") {
@@ -519,7 +517,7 @@ function triggerRandomEvent() {
       "Seismic Crisis",
       "Earthquake Rocks Walls and Foundries",
       `Tremors crack stone walls and disrupt workshops (-${woodLoss} Wood, -${metalLoss} Metal).`,
-      "“The earth quaked and rivers surged, shaking the foundations of cities and mountains alike.”",
+      "'The earth quaked and rivers surged, shaking the foundations of cities and mountains alike.'",
       "Sima Qian, Records of the Grand Historian (Shiji), in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
   } else {
@@ -540,7 +538,7 @@ function triggerRandomEvent() {
         "Rival Border Raid Repelled!",
         `${rivalName} Forces Turned Back at the Frontier`,
         `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
-        "“To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.”",
+        "'To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.'",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     } else {
@@ -552,7 +550,7 @@ function triggerRandomEvent() {
         "Border Raid Defeat!",
         `${rivalName} Raids Your Frontier`,
         `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
-        "“Know the enemy and know yourself; in a hundred battles you will never be in peril.”",
+        "'Know the enemy and know yourself; in a hundred battles you will never be in peril.'",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     }
@@ -684,7 +682,7 @@ function fightEndgameBoss(forcedByTimer = false) {
       "VICTORY — CHINA UNIFIED!",
       `${game.stateName} Defeats ${bossName}`,
       `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) overwhelmed ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). ${altHistoryNote}`,
-      "“Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.”",
+      "'Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.'",
       "Sima Qian, Records of the Grand Historian (Shiji), Basic Annals of Qin Shi Huang."
     );
   } else {
@@ -692,7 +690,7 @@ function fightEndgameBoss(forcedByTimer = false) {
       "DEFEAT — ABSORBED INTO THE EMPIRE",
       `${bossName} Overwhelms ${game.stateName}`,
       `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). Build more Population and try a stronger formation counter next time!`,
-      "“When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.”",
+      "'When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.'",
       "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017)."
     );
   }
@@ -769,7 +767,6 @@ function renderAll() {
   document.getElementById("res-pop").textContent = Math.floor(game.pop);
   document.getElementById("res-power").textContent = getCombatPower().toLocaleString();
 
-  // Wheat & Population threshold visual feedback
   const wheatCard = document.getElementById("wheat-card");
   const popCard = document.getElementById("pop-card");
   wheatCard.classList.remove("warning", "danger");
