@@ -211,7 +211,7 @@ body {
 .resource-bar {
   grid-column: 1 / -1;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 12px;
   text-align: center;
 }
@@ -228,6 +228,16 @@ body {
   background: #f9ece8;
 }
 
+.res-item.warning {
+  border-color: #c97a16;
+  background: #fdf3e2;
+}
+
+.res-item.danger {
+  border-color: #a61c1c;
+  background: #fbe8e8;
+}
+
 .res-label {
   display: block;
   font-size: 0.82rem;
@@ -241,8 +251,16 @@ body {
 }
 
 .res-rate {
+  display: block;
   font-size: 0.8rem;
   color: var(--accent);
+}
+
+.res-sub {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-top: 2px;
 }
 
 .hint {
