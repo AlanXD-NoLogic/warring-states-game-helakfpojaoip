@@ -5,10 +5,10 @@ const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
   forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
-  crisisIntervalSeconds: 32,      // Roll an event every 32 seconds
+  crisisIntervalSeconds: 40,      // Roll an event every 32 seconds
   upgradeCostGrowth: 1.24,        // Upgrade cost growth per level
-  wheatUpkeepPerPop: 0.011,       // Wheat consumed per pop per second (kept unchanged)
-  wheatUpkeepPopScale: 0.00008,   // Extra upkeep strain as population grows large
+  wheatUpkeepPerPop: 0.0095,       // Wheat consumed per pop per second (kept unchanged)
+  wheatUpkeepPopScale: 0.00006,   // Extra upkeep strain as population grows large
   wheatStallPerPop: 0.30,         // Below (0.30 * pop) Wheat, population growth stalls (kept unchanged)
   wheatFaminePerPop: 0.10,        // Below (0.10 * pop) Wheat, population actively declines!
   famineDecayPerSec: 0.008,       // 0.8% population loss per second during active famine
