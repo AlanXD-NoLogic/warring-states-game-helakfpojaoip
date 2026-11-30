@@ -12,8 +12,8 @@ const CONFIG = {
   decreeDurationSeconds: 25,     // Reform decree active window
   decreeCooldownSeconds: 50,     // Cooldown between decrees
   fortifyCooldownSeconds: 40,    // Cooldown between frontier fortifications
-  qinBossCombatPower: 1200,      // High-bar Endgame Boss Combat Power in Era IV
-  coalitionBossCombatPower: 1300 // Endgame Boss power if playing as Qin
+  qinBossCombatPower: 10000,      // High-bar Endgame Boss Combat Power in Era IV
+  coalitionBossCombatPower: 9000 // Endgame Boss power if playing as Qin
 };
 
 // ============================================================
