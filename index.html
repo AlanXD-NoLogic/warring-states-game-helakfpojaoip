@@ -29,10 +29,7 @@
   <!-- INTERACTIVE WARRING STATES MAP SELECTION SCREEN -->
   <div id="map-screen" class="screen">
     <header class="top-bar">
-      <div>
-        <strong>Select Your State — Warring States Map</strong>
-        <span class="badge">Hover a territory to inspect</span>
-      </div>
+      <h2 class="map-heading">Select Your State</h2>
       <div>
         <button class="btn small secondary" onclick="backToTitle()">Back to Title</button>
       </div>
@@ -40,96 +37,91 @@
 
     <main class="container map-layout">
       <section class="card map-panel">
-        <h3>Ancient China (c. 475 BCE)</h3>
-        <p class="hint">Hover over a territory to inspect it. Click <strong>Qin</strong>, <strong>Chu</strong>, or <strong>Qi</strong> to begin.</p>
+        <div class="china-map-board" id="china-map-board" aria-label="Interactive map of Warring States China">
+          <img
+            src="china%20map%2C%20warring.png"
+            alt="Map of the Warring States period"
+            class="china-map-img"
+            id="base-map-img"
+          />
+          <canvas id="state-popup-canvas" class="state-popup-canvas"></canvas>
 
-        <div class="china-map-board" aria-label="Interactive map of Warring States China">
-          <img src="china%20map%2C%20warring.png" alt="Map of the Warring States period" class="china-map-img" />
-
-          <!-- Non-Playable States (Work in Progress) -->
+          <!-- Invisible Territory Hitboxes Over Each State -->
           <button
             type="button"
-            class="territory wip"
-            style="left: 52%; top: 22%;"
-            data-region="yan"
-            onmouseenter="inspectTerritory('yan')"
+            class="state-hitbox"
+            style="left: 53%; top: 21%; width: 12%; height: 18%;"
+            aria-label="Yan"
+            onmouseenter="hoverState('yan')"
+            onmouseleave="clearHoveredState()"
             onclick="clickWipTerritory('yan')"
-          >
-            Yan • WIP
-          </button>
+          ></button>
 
           <button
             type="button"
-            class="territory wip"
-            style="left: 42%; top: 31%;"
-            data-region="zhao"
-            onmouseenter="inspectTerritory('zhao')"
+            class="state-hitbox"
+            style="left: 41%; top: 28%; width: 16%; height: 22%;"
+            aria-label="Zhao"
+            onmouseenter="hoverState('zhao')"
+            onmouseleave="clearHoveredState()"
             onclick="clickWipTerritory('zhao')"
-          >
-            Zhao • WIP
-          </button>
+          ></button>
 
           <button
             type="button"
-            class="territory wip"
-            style="left: 42%; top: 47%;"
-            data-region="wei"
-            onmouseenter="inspectTerritory('wei')"
+            class="state-hitbox"
+            style="left: 42%; top: 47%; width: 14%; height: 16%;"
+            aria-label="Wei"
+            onmouseenter="hoverState('wei')"
+            onmouseleave="clearHoveredState()"
             onclick="clickWipTerritory('wei')"
-          >
-            Wei • WIP
-          </button>
+          ></button>
 
           <button
             type="button"
-            class="territory wip"
-            style="left: 39%; top: 58%;"
-            data-region="han"
-            onmouseenter="inspectTerritory('han')"
+            class="state-hitbox"
+            style="left: 39%; top: 58%; width: 12%; height: 10%;"
+            aria-label="Han"
+            onmouseenter="hoverState('han')"
+            onmouseleave="clearHoveredState()"
             onclick="clickWipTerritory('han')"
-          >
-            Han • WIP
-          </button>
+          ></button>
 
-          <!-- Playable States -->
           <button
             type="button"
-            class="territory playable"
-            style="left: 25%; top: 65%;"
-            data-region="qin"
-            onmouseenter="inspectTerritory('qin')"
+            class="state-hitbox"
+            style="left: 26%; top: 66%; width: 22%; height: 42%;"
+            aria-label="Qin"
+            onmouseenter="hoverState('qin')"
+            onmouseleave="clearHoveredState()"
             onclick="selectPlayableState('qin')"
-          >
-            Qin
-          </button>
+          ></button>
 
           <button
             type="button"
-            class="territory playable"
-            style="left: 57%; top: 41%;"
-            data-region="qi"
-            onmouseenter="inspectTerritory('qi')"
+            class="state-hitbox"
+            style="left: 57%; top: 41%; width: 15%; height: 18%;"
+            aria-label="Qi"
+            onmouseenter="hoverState('qi')"
+            onmouseleave="clearHoveredState()"
             onclick="selectPlayableState('qi')"
-          >
-            Qi
-          </button>
+          ></button>
 
           <button
             type="button"
-            class="territory playable"
-            style="left: 50%; top: 73%;"
-            data-region="chu"
-            onmouseenter="inspectTerritory('chu')"
+            class="state-hitbox"
+            style="left: 50%; top: 73%; width: 25%; height: 34%;"
+            aria-label="Chu"
+            onmouseenter="hoverState('chu')"
+            onmouseleave="clearHoveredState()"
             onclick="selectPlayableState('chu')"
-          >
-            Chu
-          </button>
+          ></button>
         </div>
       </section>
 
       <aside class="card inspector-panel" id="territory-inspector">
         <span id="insp-status" class="badge">Territory Inspector</span>
-        <h3 id="insp-title">Hover over a territory</h3>
+        <h3 id="insp-title">Hover over a state on the map</h3>
         <p id="insp-state"><strong>State:</strong> —</p>
         <p id="insp-bonus"><strong>State Bonus:</strong> —</p>
         <p id="insp-desc" class="hint">
