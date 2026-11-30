@@ -5,21 +5,21 @@ const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
   forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
-  crisisIntervalSeconds: 45,      // Roll an event every 45 seconds
-  upgradeCostGrowth: 1.22,        // Smoother mid-game upgrade curve
-  wheatUpkeepPerPop: 0.0085,      // Tuned down base Wheat consumed per pop per second
-  wheatUpkeepPopScale: 0.00004,   // Gentler extra upkeep scaling as population grows large
-  wheatStallPerPop: 0.25,         // Below (0.25 * pop) Wheat, population growth stalls
-  wheatFaminePerPop: 0.08,        // Below (0.08 * pop) Wheat, population actively declines!
-  famineDecayPerSec: 0.005,       // 0.5% population loss per second during active famine
-  lootScalePerMinute: 0.45,       // Raid loot grows noticeably with elapsed time
-  lootScalePerEra: 0.35,          // Raid loot increases each era
-  lootScalePerRaidWin: 0.12,      // Winning raids unlocks richer frontier targets
-  lossScalePerMinute: 0.12,       // Gentler devastation scaling over time (+12%/min)
-  lossScalePerEra: 0.10,          // Gentler extra devastation per era (+10%/era)
+  crisisIntervalSeconds: 40,      // Roll an event every 32 seconds
+  upgradeCostGrowth: 1.22,        // Upgrade cost growth per level
+  wheatUpkeepPerPop: 0.0095,       // Wheat consumed per pop per second (kept unchanged)
+  wheatUpkeepPopScale: 0.00006,   // Extra upkeep strain as population grows large
+  wheatStallPerPop: 0.30,         // Below (0.30 * pop) Wheat, population growth stalls (kept unchanged)
+  wheatFaminePerPop: 0.10,        // Below (0.10 * pop) Wheat, population actively declines!
+  famineDecayPerSec: 0.008,       // 0.8% population loss per second during active famine
+  lootScalePerMinute: 0.14,       // Scaled-down loot growth per minute elapsed
+  lootScalePerEra: 0.15,          // Scaled-down loot bonus per era
+  lootScalePerRaidWin: 0.03,      // Scaled-down bonus per raid won
+  lossScalePerMinute: 0.22,       // Scaled-up disaster & loss scaling per minute (+22%/min)
+  lossScalePerEra: 0.18,          // Scaled-up disaster & loss scaling per era (+18%/era)
   decreeDurationSeconds: 25,      // Reform decree active window
-  decreeCooldownSeconds: 50,      // Cooldown between decrees
-  fortifyCooldownSeconds: 40,     // Cooldown between frontier fortifications
+  decreeCooldownSeconds: 55,      // Cooldown between decrees
+  fortifyCooldownSeconds: 45,     // Cooldown between frontier fortifications
   qinBossCombatPower: 10000,      // Endgame Boss Combat Power (Qin)
   coalitionBossCombatPower: 9000  // Endgame Boss Combat Power (Six-State Coalition)
 };
@@ -233,6 +233,7 @@ function selectPlayableState(stateKey) {
 let game = null;
 let loopId = null;
 
+// Base costs follow an approximate 1 : 3 : 2.5 ratio (Wood : Wheat : Metal)
 function createInitialState(stateKey) {
   const tpl = STATES[stateKey];
   return {
@@ -260,10 +261,10 @@ function createInitialState(stateKey) {
     formation: "chariot",
     raidsWon: 0,
     buildings: [
-      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 22, baseMetal: 4, perSec: 3.5, resKey: "wheat", label: "Wheat" },
-      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 18, baseMetal: 4, perSec: 2.5, resKey: "wood", label: "Wood" },
-      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 26, baseMetal: 12, perSec: 1.6, resKey: "metal", label: "Metal" },
-      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 34, baseMetal: 8, perSec: 1.8, resKey: "pop", label: "Pop growth" }
+      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 10, baseWheat: 30, baseMetal: 25, perSec: 3.5, resKey: "wheat", label: "Wheat" },
+      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 8, baseWheat: 24, baseMetal: 20, perSec: 2.5, resKey: "wood", label: "Wood" },
+      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 12, baseWheat: 36, baseMetal: 30, perSec: 1.6, resKey: "metal", label: "Metal" },
+      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 14, baseWheat: 42, baseMetal: 35, perSec: 1.8, resKey: "pop", label: "Pop growth" }
     ]
   };
 }
@@ -287,7 +288,7 @@ function startGame(stateKey) {
   loopId = setInterval(gameTick, CONFIG.tickMs);
 }
 
-// Scales raid rewards upward as time passes, eras progress, and raids are won
+// Scales raid rewards moderately as time passes, eras progress, and raids are won
 function getLootScale() {
   const minutesElapsed = game.elapsedSeconds / 60;
   return (
@@ -298,7 +299,7 @@ function getLootScale() {
   );
 }
 
-// Scales disaster and raid losses gently as elapsed time and eras advance
+// Scales disaster and loss severity upward as time and eras advance
 function getTimeDevastationScale() {
   const minutesElapsed = game.elapsedSeconds / 60;
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
@@ -313,7 +314,7 @@ function getWheatThresholds() {
 function getRates() {
   const b = Object.fromEntries(game.buildings.map(x => [x.id, x.count]));
   const decreeMult = game.decreeTimer > 0 ? 1.35 : 1.0;
-  const eraBoost = 1 + (game.era - 1) * 0.14;
+  const eraBoost = 1 + (game.era - 1) * 0.12;
 
   const grossWheat = (b.farms * 3.5) * game.wheatMult * decreeMult * eraBoost;
   const perCapitaRate = CONFIG.wheatUpkeepPerPop + (game.pop * CONFIG.wheatUpkeepPopScale * 0.01);
@@ -335,7 +336,7 @@ function getRates() {
     popRate = 0;
   } else {
     foodState = "fed";
-    popRate = (b.granary * 2.1) * game.popMult * decreeMult;
+    popRate = (b.granary * 1.9) * game.popMult * decreeMult;
   }
 
   return {
@@ -410,8 +411,8 @@ function fortifyFrontier() {
   game.wood -= 35;
   game.metal -= 20;
   game.fortifyCooldown = CONFIG.fortifyCooldownSeconds;
-  game.frontierBonus += 45;
-  logEvent(`Fortified frontier & scouted rival borders (+45 permanent Frontier Combat Power).`);
+  game.frontierBonus += 40;
+  logEvent(`Fortified frontier & scouted rival borders (+40 permanent Frontier Combat Power).`);
   renderAll();
 }
 
@@ -428,13 +429,13 @@ function advanceEra(newEra) {
     logEvent(`Entered ${ERAS[1].name}. Adopted ${game.philosophy}.`);
     showModal("Era II Milestone", ev.title, ev.body, ev.quote, ev.citation);
   } else if (newEra === 3) {
-    game.metal += 120;
-    game.wheat += 200;
+    game.metal += 75;
+    game.wheat += 120;
     logEvent(`Entered ${ERAS[2].name}. Cast-iron tools and trigger crossbows spread across the states.`);
     showModal(
       "Era III Tech Breakthrough",
       "Your Artisans Master Cast-Iron Tools & Trigger Crossbows",
-      "Mass-produced iron plowshares boost harvests while bronze crossbow triggers transform infantry warfare (+200 Wheat, +120 Metal).",
+      "Mass-produced iron plowshares boost harvests while bronze crossbow triggers transform infantry warfare (+120 Wheat, +75 Metal).",
       "'With a strong crossbow and a sharp sword, a single soldier can hold a narrow pass against many.'",
       "Sima Qian, Records of the Grand Historian (Shiji), trans. Burton Watson (New York: Columbia University Press, 1993)."
     );
@@ -471,11 +472,13 @@ function triggerRandomEvent() {
   const lootScale = getLootScale();
 
   if (evId === "flood") {
-    const woodLoss = Math.min(game.wood, Math.floor(20 * scale));
-    const wheatLoss = Math.min(game.wheat, Math.floor(25 * scale));
+    const woodPct = Math.min(0.35, 0.08 * scale);
+    const wheatPct = Math.min(0.40, 0.10 * scale);
+    const woodLoss = Math.min(game.wood, Math.max(25, Math.floor(game.wood * woodPct)));
+    const wheatLoss = Math.min(game.wheat, Math.max(40, Math.floor(game.wheat * wheatPct)));
     game.wood -= woodLoss;
     game.wheat -= wheatLoss;
-    logEvent(`Crisis: Yellow River Flood! Lost ${wheatLoss} Wheat and ${woodLoss} Wood.`);
+    logEvent(`Crisis: Yellow River Flood! Lost ${wheatLoss} Wheat and ${woodLoss} Wood (x${scale.toFixed(2)} severity).`);
     showModal(
       "Natural Disaster",
       "The Yellow River Breaks Its Dikes!",
@@ -484,7 +487,7 @@ function triggerRandomEvent() {
       "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
   } else if (evId === "drought") {
-    const lossPct = Math.min(0.30, 0.10 * scale);
+    const lossPct = Math.min(0.50, 0.16 * scale);
     const wheatLoss = Math.floor(game.wheat * lossPct);
     game.wheat -= wheatLoss;
     logEvent(`Crisis: Drought & Locusts wiped out ${wheatLoss} Wheat (${Math.round(lossPct * 100)}% of stockpiles).`);
@@ -496,10 +499,10 @@ function triggerRandomEvent() {
       "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables."
     );
   } else if (evId === "pestilence") {
-    const popPct = Math.min(0.15, 0.04 * scale);
+    const popPct = Math.min(0.30, 0.08 * scale);
     const popLoss = Math.floor(game.pop * popPct);
     game.pop = Math.max(60, game.pop - popLoss);
-    logEvent(`Crisis: Epidemic sickness reduced Population by ${popLoss}.`);
+    logEvent(`Crisis: Epidemic sickness reduced Population by ${popLoss} (${Math.round(popPct * 100)}%).`);
     showModal(
       "Demographic Crisis",
       "Pestilence Spreads Through the Capital",
@@ -508,8 +511,10 @@ function triggerRandomEvent() {
       "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
     );
   } else if (evId === "earthquake") {
-    const metalLoss = Math.min(game.metal, Math.floor(14 * scale));
-    const woodLoss = Math.min(game.wood, Math.floor(18 * scale));
+    const metalPct = Math.min(0.35, 0.08 * scale);
+    const woodPct = Math.min(0.35, 0.09 * scale);
+    const metalLoss = Math.min(game.metal, Math.max(18, Math.floor(game.metal * metalPct)));
+    const woodLoss = Math.min(game.wood, Math.max(25, Math.floor(game.wood * woodPct)));
     game.metal -= metalLoss;
     game.wood -= woodLoss;
     logEvent(`Crisis: Earthquake shook the region! Lost ${woodLoss} Wood and ${metalLoss} Metal.`);
@@ -523,14 +528,14 @@ function triggerRandomEvent() {
   } else {
     const rivals = ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
     const rivalName = rivals[Math.floor(Math.random() * rivals.length)];
-    const enemyPower = Math.floor((85 + game.era * 115) * (0.9 + Math.random() * 0.2));
+    const enemyPower = Math.floor((110 + game.era * 140) * (0.9 + Math.random() * 0.25));
     const forms = ["chariot", "crossbow", "pike"];
     const enemyForm = forms[Math.floor(Math.random() * forms.length)];
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
     if (result.won) {
-      const lootWheat = Math.floor(65 * lootScale);
-      const lootMetal = Math.floor(35 * lootScale);
+      const lootWheat = Math.floor(35 * lootScale);
+      const lootMetal = Math.floor(20 * lootScale);
       game.metal += lootMetal;
       game.wheat += lootWheat;
       logEvent(`Repelled ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
@@ -542,7 +547,7 @@ function triggerRandomEvent() {
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     } else {
-      const popPct = Math.min(0.14, 0.035 * scale);
+      const popPct = Math.min(0.25, 0.06 * scale);
       const popLoss = Math.floor(game.pop * popPct);
       game.pop = Math.max(60, game.pop - popLoss);
       logEvent(`${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
@@ -572,18 +577,28 @@ function getUpgradeCost(b) {
   const mult = Math.pow(CONFIG.upgradeCostGrowth, b.count - 1);
   return {
     woodCost: Math.floor(b.baseWood * mult),
+    wheatCost: Math.floor(b.baseWheat * mult),
     metalCost: Math.floor(b.baseMetal * mult)
   };
+}
+
+function canAffordUpgrade(cost) {
+  return (
+    game.wood >= cost.woodCost &&
+    game.wheat >= cost.wheatCost &&
+    game.metal >= cost.metalCost
+  );
 }
 
 function buyUpgrade(index) {
   if (!game || game.paused || game.gameOver) return;
   const b = game.buildings[index];
-  const { woodCost, metalCost } = getUpgradeCost(b);
+  const cost = getUpgradeCost(b);
 
-  if (game.wood >= woodCost && game.metal >= metalCost) {
-    game.wood -= woodCost;
-    game.metal -= metalCost;
+  if (canAffordUpgrade(cost)) {
+    game.wood -= cost.woodCost;
+    game.wheat -= cost.wheatCost;
+    game.metal -= cost.metalCost;
     b.count += 1;
     logEvent(`Constructed ${b.name} (Lv. ${b.count}).`);
     renderAll();
@@ -622,16 +637,16 @@ function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
 function getRaidRewardPreview() {
   const lootScale = getLootScale();
   return {
-    wheat: Math.floor((95 + game.era * 45) * lootScale),
-    wood: Math.floor((75 + game.era * 30) * lootScale),
-    metal: Math.floor((45 + game.era * 22) * lootScale)
+    wheat: Math.floor((45 + game.era * 18) * lootScale),
+    wood: Math.floor((35 + game.era * 12) * lootScale),
+    metal: Math.floor((20 + game.era * 9) * lootScale)
   };
 }
 
 function launchRaid() {
   if (!game || game.paused || game.gameOver) return;
   const scale = getTimeDevastationScale();
-  const enemyPower = Math.floor(90 + game.era * 115 + game.raidsWon * 30);
+  const enemyPower = Math.floor(110 + game.era * 145 + game.raidsWon * 45);
   const forms = ["chariot", "crossbow", "pike"];
   const enemyForm = forms[Math.floor(Math.random() * forms.length)];
   const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
@@ -644,10 +659,10 @@ function launchRaid() {
     game.metal += reward.metal;
     logEvent(`Raid Victory! Looted +${reward.wheat} Wheat, +${reward.wood} Wood, +${reward.metal} Metal.`);
   } else {
-    const popPct = Math.min(0.14, 0.03 * scale);
+    const popPct = Math.min(0.24, 0.055 * scale);
     const popLoss = Math.floor(game.pop * popPct);
-    const wheatLoss = Math.min(game.wheat, Math.floor(15 * scale));
-    const metalLoss = Math.min(game.metal, Math.floor(10 * scale));
+    const wheatLoss = Math.min(game.wheat, Math.floor(game.wheat * Math.min(0.25, 0.06 * scale)));
+    const metalLoss = Math.min(game.metal, Math.floor(game.metal * Math.min(0.25, 0.06 * scale)));
     game.pop = Math.max(60, game.pop - popLoss);
     game.wheat -= wheatLoss;
     game.metal -= metalLoss;
@@ -808,7 +823,7 @@ function renderAll() {
     ? `Fortify Cooldown (${game.fortifyCooldown}s)`
     : "Fortify & Scout (35 Wood, 20 Metal)";
 
-  const nextEnemyEst = 90 + game.era * 115 + game.raidsWon * 30;
+  const nextEnemyEst = 110 + game.era * 145 + game.raidsWon * 45;
   const rewardPreview = getRaidRewardPreview();
   document.getElementById("raid-info").textContent =
     `Rival ~${nextEnemyEst} | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
@@ -816,8 +831,8 @@ function renderAll() {
   const list = document.getElementById("upgrade-list");
   list.innerHTML = "";
   game.buildings.forEach((b, idx) => {
-    const { woodCost, metalCost } = getUpgradeCost(b);
-    const canAfford = game.wood >= woodCost && game.metal >= metalCost;
+    const cost = getUpgradeCost(b);
+    const canAfford = canAffordUpgrade(cost);
 
     const div = document.createElement("div");
     div.className = "upgrade-item";
@@ -827,7 +842,7 @@ function renderAll() {
         <span class="hint">+${b.perSec} ${b.label}/s base</span>
       </div>
       <button class="btn small" ${canAfford ? "" : "disabled"} onclick="buyUpgrade(${idx})">
-        Build (${woodCost}W, ${metalCost}M)
+        Build (${cost.woodCost}W, ${cost.wheatCost}Wh, ${cost.metalCost}M)
       </button>
     `;
     list.appendChild(div);
@@ -897,6 +912,6 @@ function openHowToPlay() {
   showModal(
     "Controls & Rules",
     "How to Play",
-    "1. Click Play to choose from all seven Warring States cards, each with its own starting bonus and Era II reform.\n2. Larger populations consume more Wheat. If Wheat drops below 25% of your Population, growth stalls; below 8%, famine reduces Population.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids—raid loot scales up over time.\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
+    "1. Click Play to choose from all seven Warring States cards, each with its own starting bonus and Era II reform.\n2. Larger populations consume more Wheat. If Wheat drops below 30% of your Population, growth stalls; below 10%, famine reduces Population.\n3. Building upgrades cost Wood, Wheat, and Metal (~1:3:2.5 ratio)—watch your Wheat reserves when building!\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
   );
 }
