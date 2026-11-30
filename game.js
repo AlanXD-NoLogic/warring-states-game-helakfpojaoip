@@ -3,8 +3,13 @@
 // ============================================================
 const CONFIG = {
   tickMs: 1000,                  // 1 second per tick
-  eraDurationSeconds: 180,       // 3 minutes per era -> ~12 min full playthrough
-  crisisIntervalSeconds: 75,     // Roll a random minor crisis every 75 seconds
+  eraDurationSeconds: 150,       // 2.5 minutes per era -> ~10 min playthrough
+  crisisIntervalSeconds: 45,     // Roll an event every 45 seconds
+  upgradeCostGrowth: 1.22,       // Smoother mid-game upgrade curve
+  wheatUpkeepPerPop: 0.015,      // Wheat consumed per population per second
+  decreeDurationSeconds: 25,     // Reform decree active window
+  decreeCooldownSeconds: 50,     // Cooldown between decrees
+  fortifyCooldownSeconds: 40,    // Cooldown between frontier fortifications
   qinBossCombatPower: 1200,      // High-bar Endgame Boss Combat Power in Era IV
   coalitionBossCombatPower: 1300 // Endgame Boss power if playing as Qin
 };
@@ -120,10 +125,10 @@ const STATES = {
 };
 
 const ERAS = [
-  { num: 1, name: "Era I: Early Partition (475–403 BCE)" },
-  { num: 2, name: "Era II: Age of Reforms (403–338 BCE)" },
-  { num: 3, name: "Era III: Alliances & Tech (338–260 BCE)" },
-  { num: 4, name: "Era IV: Endgame & Unification (260–221 BCE)" }
+  { num: 1, name: "Era I: Early Partition (475–403 BCE)", milestone: "Consolidate farms, timber, metal & initial levies." },
+  { num: 2, name: "Era II: Age of Reforms (403–338 BCE)", milestone: "State philosophy & administrative reform pop-up." },
+  { num: 3, name: "Era III: Alliances & Tech (338–260 BCE)", milestone: "Cast-iron tools, trigger crossbows & rival coalitions." },
+  { num: 4, name: "Era IV: Endgame & Unification (260–221 BCE)", milestone: "Final boss battle to unify All Under Heaven." }
 ];
 
 const BIBLIOGRAPHY = [
@@ -198,11 +203,16 @@ function createInitialState(stateKey) {
     era: 1,
     elapsedSeconds: 0,
     nextCrisisAt: CONFIG.crisisIntervalSeconds,
+    lastEventId: null,
+    decreeTimer: 0,
+    decreeCooldown: 0,
+    fortifyCooldown: 0,
+    frontierBonus: 0,
     paused: false,
     gameOver: false,
-    wheat: 100,
-    wood: 60,
-    metal: 30,
+    wheat: 120,
+    wood: 70,
+    metal: 35,
     pop: 200,
     wheatMult: tpl.wheatMult,
     woodMult: tpl.woodMult,
@@ -211,10 +221,10 @@ function createInitialState(stateKey) {
     formation: "chariot",
     raidsWon: 0,
     buildings: [
-      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 25, baseMetal: 5, effectText: "+2.5 Wheat/s" },
-      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 20, baseMetal: 5, effectText: "+2.0 Wood/s" },
-      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 30, baseMetal: 15, effectText: "+1.2 Metal/s" },
-      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 40, baseMetal: 10, effectText: "+1.5 Pop/s" }
+      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 22, baseMetal: 4, perSec: 3.2, resKey: "wheat", label: "Wheat" },
+      { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 18, baseMetal: 4, perSec: 2.5, resKey: "wood", label: "Wood" },
+      { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 26, baseMetal: 12, perSec: 1.6, resKey: "metal", label: "Metal" },
+      { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 34, baseMetal: 8, perSec: 1.8, resKey: "pop", label: "Pop growth" }
     ]
   };
 }
@@ -224,14 +234,14 @@ function startGame(stateKey) {
   showScreen("game-screen");
 
   if (stateKey === "qin") {
-    document.getElementById("boss-title").textContent = "Endgame Boss: The Six-State Vertical Coalition (Unlocks Era IV)";
+    document.getElementById("boss-title").textContent = "Endgame Boss: The Six-State Vertical Coalition (Era IV)";
     document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.coalitionBossCombatPower}</strong>`;
   } else {
-    document.getElementById("boss-title").textContent = "Endgame Boss: The Qin War Machine (Unlocks Era IV)";
+    document.getElementById("boss-title").textContent = "Endgame Boss: The Qin War Machine (Era IV)";
     document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.qinBossCombatPower}</strong>`;
   }
 
-  logEvent(`You have taken command of ${game.stateName} at the dawn of the Warring States period.`);
+  logEvent(`You have taken command of ${game.stateName}. Keep Wheat stocked to feed your people!`);
   renderAll();
 
   if (loopId) clearInterval(loopId);
@@ -240,24 +250,37 @@ function startGame(stateKey) {
 
 function getRates() {
   const b = Object.fromEntries(game.buildings.map(x => [x.id, x.count]));
-  const wheatRate = (b.farms * 2.5) * game.wheatMult;
-  const woodRate = (b.camps * 2.0) * game.woodMult;
-  const metalRate = (b.foundry * 1.2) * game.metalMult;
-  const popRate = game.wheat > 10 ? (b.granary * 1.5) * game.popMult : 0;
-  return { wheatRate, woodRate, metalRate, popRate };
+  const decreeMult = game.decreeTimer > 0 ? 1.35 : 1.0;
+  const eraBoost = 1 + (game.era - 1) * 0.12;
+
+  const grossWheat = (b.farms * 3.2) * game.wheatMult * decreeMult * eraBoost;
+  const wheatUpkeep = game.pop * CONFIG.wheatUpkeepPerPop;
+  const netWheatRate = grossWheat - wheatUpkeep;
+
+  const woodRate = (b.camps * 2.5) * game.woodMult * decreeMult * eraBoost;
+  const metalRate = (b.foundry * 1.6) * game.metalMult * decreeMult * eraBoost;
+
+  const hasGrain = game.wheat > 20 || netWheatRate > 0;
+  const popRate = hasGrain ? (b.granary * 1.8) * game.popMult * decreeMult : 0;
+
+  return { netWheatRate, wheatUpkeep, woodRate, metalRate, popRate, hasGrain };
 }
 
 function getCombatPower() {
-  return Math.floor(game.pop * 0.5);
+  const decreeBonus = game.decreeTimer > 0 ? 1.15 : 1.0;
+  return Math.floor(game.pop * 0.5 * decreeBonus) + game.frontierBonus;
 }
 
 function gameTick() {
   if (!game || game.paused || game.gameOver) return;
 
   game.elapsedSeconds += 1;
-  const rates = getRates();
+  if (game.decreeTimer > 0) game.decreeTimer -= 1;
+  if (game.decreeCooldown > 0) game.decreeCooldown -= 1;
+  if (game.fortifyCooldown > 0) game.fortifyCooldown -= 1;
 
-  game.wheat += rates.wheatRate;
+  const rates = getRates();
+  game.wheat = Math.max(0, game.wheat + rates.netWheatRate);
   game.wood += rates.woodRate;
   game.metal += rates.metalRate;
   game.pop += rates.popRate;
@@ -272,6 +295,33 @@ function gameTick() {
     triggerRandomEvent();
   }
 
+  renderAll();
+}
+
+// ============================================================
+// ACTIVE PLAYER DECREES & FRONTIER ACTIONS
+// ============================================================
+function issueReformDecree() {
+  if (!game || game.paused || game.gameOver || game.decreeCooldown > 0) return;
+  if (game.wheat < 40 || game.wood < 30) return;
+
+  game.wheat -= 40;
+  game.wood -= 30;
+  game.decreeTimer = CONFIG.decreeDurationSeconds;
+  game.decreeCooldown = CONFIG.decreeCooldownSeconds;
+  logEvent(`Issued Reform Decree! +35% resource & population growth and +15% levy power for ${CONFIG.decreeDurationSeconds}s.`);
+  renderAll();
+}
+
+function fortifyFrontier() {
+  if (!game || game.paused || game.gameOver || game.fortifyCooldown > 0) return;
+  if (game.wood < 35 || game.metal < 20) return;
+
+  game.wood -= 35;
+  game.metal -= 20;
+  game.fortifyCooldown = CONFIG.fortifyCooldownSeconds;
+  game.frontierBonus += 35;
+  logEvent(`Fortified frontier & scouted rival borders (+35 permanent Frontier Combat Power).`);
   renderAll();
 }
 
@@ -314,14 +364,22 @@ function advanceEra(newEra) {
 }
 
 // ============================================================
-// MINOR RNG CRISES & RIVAL ATTACKS
+// VARIED CRISES & RIVAL RAIDS (NO BACK-TO-BACK REPEATS)
 // ============================================================
-function triggerRandomEvent() {
-  const roll = Math.floor(Math.random() * 4);
+function pickNextEventId() {
+  const pool = ["flood", "drought", "pestilence", "earthquake", "raid"];
+  const candidates = pool.filter(id => id !== game.lastEventId);
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  game.lastEventId = chosen;
+  return chosen;
+}
 
-  if (roll === 0) {
-    const woodLoss = Math.min(game.wood, 35);
-    const wheatLoss = Math.min(game.wheat, 45);
+function triggerRandomEvent() {
+  const evId = pickNextEventId();
+
+  if (evId === "flood") {
+    const woodLoss = Math.min(game.wood, 30);
+    const wheatLoss = Math.min(game.wheat, 40);
     game.wood -= woodLoss;
     game.wheat -= wheatLoss;
     logEvent(`Crisis: Yellow River Flood! Lost ${Math.floor(wheatLoss)} Wheat and ${Math.floor(woodLoss)} Wood.`);
@@ -332,8 +390,8 @@ function triggerRandomEvent() {
       "“In autumn the waters rose and overflowed the dikes, submerging fields and dwellings across the plain.”",
       "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
-  } else if (roll === 1) {
-    const wheatLoss = Math.floor(game.wheat * 0.25);
+  } else if (evId === "drought") {
+    const wheatLoss = Math.floor(game.wheat * 0.22);
     game.wheat -= wheatLoss;
     logEvent(`Crisis: Drought & Locusts wiped out ${wheatLoss} Wheat.`);
     showModal(
@@ -343,9 +401,9 @@ function triggerRandomEvent() {
       "“A great drought parched the earth; locusts darkened the sky and consumed the grain.”",
       "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables."
     );
-  } else if (roll === 2) {
-    const popLoss = Math.floor(game.pop * 0.12);
-    game.pop = Math.max(50, game.pop - popLoss);
+  } else if (evId === "pestilence") {
+    const popLoss = Math.floor(game.pop * 0.1);
+    game.pop = Math.max(60, game.pop - popLoss);
     logEvent(`Crisis: Epidemic sickness reduced Population by ${popLoss}.`);
     showModal(
       "Demographic Crisis",
@@ -354,31 +412,46 @@ function triggerRandomEvent() {
       "“When famine and unburied dead follow war, pestilence inevitably afflicts the people.”",
       "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
     );
+  } else if (evId === "earthquake") {
+    const metalLoss = Math.min(game.metal, 20);
+    const woodLoss = Math.min(game.wood, 25);
+    game.metal -= metalLoss;
+    game.wood -= woodLoss;
+    logEvent(`Crisis: Earthquake shook the region! Lost ${Math.floor(woodLoss)} Wood and ${Math.floor(metalLoss)} Metal.`);
+    showModal(
+      "Seismic Crisis",
+      "Earthquake Rocks Walls and Foundries",
+      `Tremors crack stone walls and disrupt workshops (-${Math.floor(woodLoss)} Wood, -${Math.floor(metalLoss)} Metal).`,
+      "“The earth quaked and rivers surged, shaking the foundations of cities and mountains alike.”",
+      "Sima Qian, Records of the Grand Historian (Shiji), in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
+    );
   } else {
-    const enemyPower = Math.floor((80 + game.era * 110) * (0.9 + Math.random() * 0.2));
+    const rivals = ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
+    const rivalName = rivals[Math.floor(Math.random() * rivals.length)];
+    const enemyPower = Math.floor((85 + game.era * 115) * (0.9 + Math.random() * 0.2));
     const forms = ["chariot", "crossbow", "pike"];
     const enemyForm = forms[Math.floor(Math.random() * forms.length)];
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
     if (result.won) {
       game.metal += 25;
-      game.wheat += 40;
-      logEvent(`Defended border raid! Your ${game.formation} defeated enemy ${enemyForm} (+40 Wheat, +25 Metal).`);
+      game.wheat += 45;
+      logEvent(`Repelled ${rivalName} border raid! (+45 Wheat, +25 Metal).`);
       showModal(
         "Rival Border Raid Repelled!",
-        "Neighboring Army Ambushed at the Frontier",
-        `A rival state attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +40 Wheat and +25 Metal.`,
+        `${rivalName} Forces Turned Back at the Frontier`,
+        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +45 Wheat and +25 Metal.`,
         "“To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.”",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     } else {
-      const popLoss = Math.floor(game.pop * 0.1);
-      game.pop = Math.max(50, game.pop - popLoss);
-      logEvent(`Border raid lost! Enemy ${enemyForm} beat your ${game.formation} (-${popLoss} Pop).`);
+      const popLoss = Math.floor(game.pop * 0.09);
+      game.pop = Math.max(60, game.pop - popLoss);
+      logEvent(`${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
       showModal(
         "Border Raid Defeat!",
-        "Frontier Garrisons Overrun",
-        `A rival state struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
+        `${rivalName} Raids Your Frontier`,
+        `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
         "“Know the enemy and know yourself; in a hundred battles you will never be in peril.”",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
@@ -391,23 +464,30 @@ function triggerRandomEvent() {
 // ============================================================
 function manualGather(type) {
   if (!game || game.paused || game.gameOver) return;
-  if (type === "wheat") game.wheat += 12 * game.wheatMult;
-  if (type === "wood") game.wood += 10 * game.woodMult;
-  if (type === "metal") game.metal += 6 * game.metalMult;
+  if (type === "wheat") game.wheat += 14 * game.wheatMult;
+  if (type === "wood") game.wood += 12 * game.woodMult;
+  if (type === "metal") game.metal += 8 * game.metalMult;
   renderAll();
+}
+
+function getUpgradeCost(b) {
+  const mult = Math.pow(CONFIG.upgradeCostGrowth, b.count - 1);
+  return {
+    woodCost: Math.floor(b.baseWood * mult),
+    metalCost: Math.floor(b.baseMetal * mult)
+  };
 }
 
 function buyUpgrade(index) {
   if (!game || game.paused || game.gameOver) return;
   const b = game.buildings[index];
-  const woodCost = Math.floor(b.baseWood * Math.pow(1.35, b.count - 1));
-  const metalCost = Math.floor(b.baseMetal * Math.pow(1.35, b.count - 1));
+  const { woodCost, metalCost } = getUpgradeCost(b);
 
   if (game.wood >= woodCost && game.metal >= metalCost) {
     game.wood -= woodCost;
     game.metal -= metalCost;
     b.count += 1;
-    logEvent(`Constructed ${b.name} (Level ${b.count}).`);
+    logEvent(`Constructed ${b.name} (Lv. ${b.count}).`);
     renderAll();
   }
 }
@@ -443,24 +523,24 @@ function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
 
 function launchRaid() {
   if (!game || game.paused || game.gameOver) return;
-  const enemyPower = Math.floor(90 + game.era * 120 + game.raidsWon * 35);
+  const enemyPower = Math.floor(90 + game.era * 115 + game.raidsWon * 30);
   const forms = ["chariot", "crossbow", "pike"];
   const enemyForm = forms[Math.floor(Math.random() * forms.length)];
   const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
   if (result.won) {
     game.raidsWon += 1;
-    const lootWheat = 60 + game.era * 30;
-    const lootWood = 45 + game.era * 20;
-    const lootMetal = 25 + game.era * 15;
+    const lootWheat = 70 + game.era * 35;
+    const lootWood = 50 + game.era * 22;
+    const lootMetal = 30 + game.era * 16;
     game.wheat += lootWheat;
     game.wood += lootWood;
     game.metal += lootMetal;
-    logEvent(`Raid Victory! ${formatForm(game.formation)} beat ${formatForm(enemyForm)}. Looted +${lootWheat} Wheat, +${lootWood} Wood, +${lootMetal} Metal.`);
+    logEvent(`Raid Victory! Looted +${lootWheat} Wheat, +${lootWood} Wood, +${lootMetal} Metal.`);
   } else {
     const popLoss = Math.floor(game.pop * 0.08);
-    game.pop = Math.max(50, game.pop - popLoss);
-    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (Power ${enemyPower}) repelled your ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop.`);
+    game.pop = Math.max(60, game.pop - popLoss);
+    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop.`);
   }
   renderAll();
 }
@@ -501,8 +581,49 @@ function fightEndgameBoss() {
 }
 
 // ============================================================
-// UI RENDERING & MODALS
+// UI RENDERING, TIMELINE & MODALS
 // ============================================================
+function formatSeconds(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return `${m}:${r}`;
+}
+
+function renderTimeline() {
+  const list = document.getElementById("timeline-list");
+  list.innerHTML = "";
+
+  ERAS.forEach((er) => {
+    const div = document.createElement("div");
+    let cls = "timeline-step";
+    let status = "Upcoming";
+    if (er.num < game.era) {
+      cls += " done";
+      status = "Completed";
+    } else if (er.num === game.era) {
+      cls += " current";
+      status = "Active Now";
+    }
+
+    div.className = cls;
+    div.innerHTML = `
+      <strong>${er.name}</strong>
+      <span class="badge">${status}</span>
+      <p class="hint" style="margin: 4px 0 0;">${er.milestone}</p>
+    `;
+    list.appendChild(div);
+  });
+
+  if (game.era < 4) {
+    const nextEraTime = game.era * CONFIG.eraDurationSeconds;
+    document.getElementById("next-era-countdown").textContent =
+      `Next Era in: ${formatSeconds(nextEraTime - game.elapsedSeconds)}`;
+  } else {
+    document.getElementById("next-era-countdown").textContent = "Final Era Active — Challenge the Boss!";
+  }
+}
+
 function renderAll() {
   if (!game) return;
   const rates = getRates();
@@ -510,10 +631,17 @@ function renderAll() {
   document.getElementById("hud-state").textContent = `State: ${game.stateName}`;
   document.getElementById("hud-philosophy").textContent = `Philosophy: ${game.philosophy}`;
   document.getElementById("hud-era").textContent = ERAS[game.era - 1].name;
+  document.getElementById("hud-timer").textContent = `Time: ${formatSeconds(game.elapsedSeconds)}`;
 
-  const mins = String(Math.floor(game.elapsedSeconds / 60)).padStart(2, "0");
-  const secs = String(game.elapsedSeconds % 60).padStart(2, "0");
-  document.getElementById("hud-timer").textContent = `Time: ${mins}:${secs}`;
+  const buffBadge = document.getElementById("hud-buff");
+  if (game.decreeTimer > 0) {
+    buffBadge.classList.remove("hidden");
+    buffBadge.textContent = `Decree: ${game.decreeTimer}s`;
+    document.getElementById("buff-status").textContent = `+15% Decree Active`;
+  } else {
+    buffBadge.classList.add("hidden");
+    document.getElementById("buff-status").textContent = `Frontier +${game.frontierBonus}`;
+  }
 
   document.getElementById("res-wheat").textContent = Math.floor(game.wheat);
   document.getElementById("res-wood").textContent = Math.floor(game.wood);
@@ -521,19 +649,32 @@ function renderAll() {
   document.getElementById("res-pop").textContent = Math.floor(game.pop);
   document.getElementById("res-power").textContent = getCombatPower();
 
-  document.getElementById("rate-wheat").textContent = `+${rates.wheatRate.toFixed(1)}/s`;
+  const wSign = rates.netWheatRate >= 0 ? "+" : "";
+  const starveNote = rates.hasGrain ? "" : " (Low Wheat!)";
+  document.getElementById("rate-wheat").textContent = `${wSign}${rates.netWheatRate.toFixed(1)}/s (upkeep -${rates.wheatUpkeep.toFixed(1)})`;
   document.getElementById("rate-wood").textContent = `+${rates.woodRate.toFixed(1)}/s`;
   document.getElementById("rate-metal").textContent = `+${rates.metalRate.toFixed(1)}/s`;
-  document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s`;
+  document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s${starveNote}`;
 
-  const nextEnemyEst = 90 + game.era * 120 + game.raidsWon * 35;
+  const decreeBtn = document.getElementById("decree-btn");
+  decreeBtn.disabled = game.decreeCooldown > 0 || game.wheat < 40 || game.wood < 30;
+  decreeBtn.textContent = game.decreeCooldown > 0
+    ? `Decree Cooldown (${game.decreeCooldown}s)`
+    : "Issue Reform Decree (40 Wheat, 30 Wood)";
+
+  const fortifyBtn = document.getElementById("fortify-btn");
+  fortifyBtn.disabled = game.fortifyCooldown > 0 || game.wood < 35 || game.metal < 20;
+  fortifyBtn.textContent = game.fortifyCooldown > 0
+    ? `Fortify Cooldown (${game.fortifyCooldown}s)`
+    : "Fortify & Scout (35 Wood, 20 Metal)";
+
+  const nextEnemyEst = 90 + game.era * 115 + game.raidsWon * 30;
   document.getElementById("raid-info").textContent = `Est. Rival Garrison Power: ~${nextEnemyEst} | Raids Won: ${game.raidsWon}`;
 
   const list = document.getElementById("upgrade-list");
   list.innerHTML = "";
   game.buildings.forEach((b, idx) => {
-    const woodCost = Math.floor(b.baseWood * Math.pow(1.35, b.count - 1));
-    const metalCost = Math.floor(b.baseMetal * Math.pow(1.35, b.count - 1));
+    const { woodCost, metalCost } = getUpgradeCost(b);
     const canAfford = game.wood >= woodCost && game.metal >= metalCost;
 
     const div = document.createElement("div");
@@ -541,14 +682,16 @@ function renderAll() {
     div.innerHTML = `
       <div>
         <strong>${b.name} (Lv. ${b.count})</strong><br/>
-        <span class="hint">${b.effectText}</span>
+        <span class="hint">+${b.perSec} ${b.label}/s base</span>
       </div>
       <button class="btn small" ${canAfford ? "" : "disabled"} onclick="buyUpgrade(${idx})">
-        Build (${woodCost} Wood, ${metalCost} Metal)
+        Build (${woodCost}W, ${metalCost}M)
       </button>
     `;
     list.appendChild(div);
   });
+
+  renderTimeline();
 }
 
 function logEvent(msg) {
@@ -612,6 +755,6 @@ function openHowToPlay() {
   showModal(
     "Controls & Rules",
     "How to Play",
-    "1. Click Play to open the Warring States map, hover over states to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Resources tick up in real time—gather manually or build upgrades to grow Wheat, Wood, Metal, and Population.\n3. Combat Power equals 50% of your Population. Use Chariot > Crossbow > Pike > Chariot when raiding or defending.\n4. Survive eras and random crises to face the Era IV endgame boss."
+    "1. Click Play to open the Warring States map, hover over state names to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Wheat feeds your population—if Wheat runs low, population growth pauses.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids.\n4. Combat Power equals 50% of your Population (+ frontier bonuses). Match Chariot > Crossbow > Pike > Chariot."
   );
 }
