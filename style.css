@@ -154,47 +154,56 @@ body {
 .china-map-board {
   position: relative;
   width: 100%;
-  height: 410px;
-  background:
-    radial-gradient(circle at 38% 48%, rgba(196, 175, 134, 0.35), transparent 65%),
-    linear-gradient(160deg, #e9dec8 0%, #dfd1b4 100%);
+  aspect-ratio: 16 / 9;
+  background: #dfd1b4;
   border: 2px solid var(--border);
   border-radius: 8px;
   margin-top: 12px;
   overflow: hidden;
 }
 
+.china-map-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .territory {
   position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 9px 13px;
+  transform: translate(-50%, -50%) scale(1);
+  padding: 7px 12px;
   border-radius: 6px;
   font-weight: bold;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   cursor: pointer;
   border: 2px solid var(--ink);
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  z-index: 2;
 }
 
 .territory.playable {
-  background: #8c2d19;
+  background: rgba(140, 45, 25, 0.92);
   color: #fff;
-  border-color: #4f160b;
+  border-color: #3d0f07;
 }
 
 .territory.playable:hover {
-  transform: translate(-50%, -56%);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+  transform: translate(-50%, -62%) scale(1.08);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.28);
+  z-index: 3;
 }
 
 .territory.wip {
-  background: #e6dcc8;
-  color: #5c4e3e;
+  background: rgba(244, 239, 230, 0.9);
+  color: #4f4234;
   border-style: dashed;
 }
 
 .territory.wip:hover {
-  transform: translate(-50%, -54%);
+  transform: translate(-50%, -58%) scale(1.05);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+  z-index: 3;
 }
 
 .inspector-panel p {
