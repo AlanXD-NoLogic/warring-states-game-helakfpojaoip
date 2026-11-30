@@ -44,76 +44,68 @@
             class="china-map-img"
             id="base-map-img"
           />
-          <canvas id="state-popup-canvas" class="state-popup-canvas"></canvas>
 
-          <!-- Invisible Territory Hitboxes Over Each State -->
+          <!-- Invisible Rectangles Around Each State Name -->
           <button
             type="button"
             class="state-hitbox"
-            style="left: 53%; top: 21%; width: 12%; height: 18%;"
+            style="left: 53%; top: 21%; width: 7%; height: 6%;"
             aria-label="Yan"
-            onmouseenter="hoverState('yan')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('yan')"
             onclick="clickWipTerritory('yan')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 41%; top: 28%; width: 16%; height: 22%;"
+            style="left: 42%; top: 28%; width: 9%; height: 7%;"
             aria-label="Zhao"
-            onmouseenter="hoverState('zhao')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('zhao')"
             onclick="clickWipTerritory('zhao')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 42%; top: 47%; width: 14%; height: 16%;"
+            style="left: 42%; top: 47%; width: 8%; height: 7%;"
             aria-label="Wei"
-            onmouseenter="hoverState('wei')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('wei')"
             onclick="clickWipTerritory('wei')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 39%; top: 58%; width: 12%; height: 10%;"
+            style="left: 39%; top: 58%; width: 7%; height: 6%;"
             aria-label="Han"
-            onmouseenter="hoverState('han')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('han')"
             onclick="clickWipTerritory('han')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 26%; top: 66%; width: 22%; height: 42%;"
+            style="left: 25%; top: 66%; width: 11%; height: 10%;"
             aria-label="Qin"
-            onmouseenter="hoverState('qin')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('qin')"
             onclick="selectPlayableState('qin')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 57%; top: 41%; width: 15%; height: 18%;"
+            style="left: 57%; top: 41%; width: 7%; height: 7%;"
             aria-label="Qi"
-            onmouseenter="hoverState('qi')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('qi')"
             onclick="selectPlayableState('qi')"
           ></button>
 
           <button
             type="button"
             class="state-hitbox"
-            style="left: 50%; top: 73%; width: 25%; height: 34%;"
+            style="left: 52%; top: 73%; width: 10%; height: 9%;"
             aria-label="Chu"
-            onmouseenter="hoverState('chu')"
-            onmouseleave="clearHoveredState()"
+            onmouseenter="inspectTerritory('chu')"
             onclick="selectPlayableState('chu')"
           ></button>
         </div>
