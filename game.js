@@ -2,18 +2,23 @@
 // TUNABLE GAME BALANCE PARAMETERS (All TBD numbers live here!)
 // ============================================================
 const CONFIG = {
-  tickMs: 1000,                  // 1 second per tick
-  eraDurationSeconds: 150,       // 2.5 minutes per era -> ~10 min playthrough
-  crisisIntervalSeconds: 45,     // Roll an event every 45 seconds
-  upgradeCostGrowth: 1.22,       // Smoother mid-game upgrade curve
-  wheatUpkeepPerPop: 0.015,      // Wheat consumed per population per second
-  lossScalePerMinute: 0.25,      // +25% devastation per minute elapsed
-  lossScalePerEra: 0.20,         // +20% extra devastation per era
-  decreeDurationSeconds: 25,     // Reform decree active window
-  decreeCooldownSeconds: 50,     // Cooldown between decrees
-  fortifyCooldownSeconds: 40,    // Cooldown between frontier fortifications
-  qinBossCombatPower: 10000,      // High-bar Endgame Boss Combat Power in Era IV
-  coalitionBossCombatPower: 9000 // Endgame Boss power if playing as Qin
+  tickMs: 1000,                   // 1 second per tick
+  eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
+  forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
+  crisisIntervalSeconds: 45,      // Roll an event every 45 seconds
+  upgradeCostGrowth: 1.22,        // Smoother mid-game upgrade curve
+  wheatUpkeepPerPop: 0.018,       // Base Wheat consumed per population per second
+  wheatUpkeepPopScale: 0.00015,   // Extra upkeep scaling as population grows massive
+  wheatStallPerPop: 0.40,         // Below (0.40 * pop) Wheat, population growth stalls
+  wheatFaminePerPop: 0.15,        // Below (0.15 * pop) Wheat, population actively declines!
+  famineDecayPerSec: 0.012,       // 1.2% population loss per second during active famine
+  lossScalePerMinute: 0.25,       // +25% devastation per minute elapsed
+  lossScalePerEra: 0.20,          // +20% extra devastation per era
+  decreeDurationSeconds: 25,      // Reform decree active window
+  decreeCooldownSeconds: 50,      // Cooldown between decrees
+  fortifyCooldownSeconds: 40,     // Cooldown between frontier fortifications
+  qinBossCombatPower: 10000,      // Endgame Boss Combat Power (Qin)
+  coalitionBossCombatPower: 9000  // Endgame Boss Combat Power (Six-State Coalition)
 };
 
 // ============================================================
@@ -26,7 +31,7 @@ const TERRITORIES = {
     playable: true,
     bonus: "+25% Wheat production",
     description: "Western frontier stronghold backed by mountains and fertile river valleys, positioned for rapid agricultural and military mobilization.",
-    endgameStatement: "Endgame Objective: Survive to Era IV and defeat the Six-State Coalition to unify the Warring States."
+    endgameStatement: "Endgame Objective: Survive to Era IV and defeat the Six-State Coalition before they march on you at 10:00."
   },
   chu: {
     territoryName: "Jingchu & Yangtze Basin",
@@ -34,7 +39,7 @@ const TERRITORIES = {
     playable: true,
     bonus: "+30% Population growth rate",
     description: "Expansive southern realm rich in forests, rivers, and distinct southern ritual traditions across the middle and lower Yangtze.",
-    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon to rewrite history as Chu."
+    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00."
   },
   qi: {
     territoryName: "Shandong Peninsula & Lower Yellow",
@@ -42,7 +47,7 @@ const TERRITORIES = {
     playable: true,
     bonus: "+25% Wood & Metal output",
     description: "Prosperous eastern coastal state famed for salt, maritime trade, craftsmanship, and scholarly debate.",
-    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon to rewrite history as Qi."
+    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00."
   },
   zhao: {
     territoryName: "Northern Plains & Dai",
@@ -130,7 +135,7 @@ const ERAS = [
   { num: 1, name: "Era I: Early Partition (475–403 BCE)", milestone: "Consolidate farms, timber, metal & initial levies." },
   { num: 2, name: "Era II: Age of Reforms (403–338 BCE)", milestone: "State philosophy & administrative reform pop-up." },
   { num: 3, name: "Era III: Alliances & Tech (338–260 BCE)", milestone: "Cast-iron tools, trigger crossbows & rival coalitions." },
-  { num: 4, name: "Era IV: Endgame & Unification (260–221 BCE)", milestone: "Final boss battle to unify All Under Heaven." }
+  { num: 4, name: "Era IV: Endgame & Unification (260–221 BCE)", milestone: "Strike first or defend against the 10:00 final invasion!" }
 ];
 
 const BIBLIOGRAPHY = [
@@ -212,7 +217,7 @@ function createInitialState(stateKey) {
     frontierBonus: 0,
     paused: false,
     gameOver: false,
-    wheat: 120,
+    wheat: 140,
     wood: 70,
     metal: 35,
     pop: 200,
@@ -223,7 +228,7 @@ function createInitialState(stateKey) {
     formation: "chariot",
     raidsWon: 0,
     buildings: [
-      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 22, baseMetal: 4, perSec: 3.2, resKey: "wheat", label: "Wheat" },
+      { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 22, baseMetal: 4, perSec: 3.5, resKey: "wheat", label: "Wheat" },
       { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 18, baseMetal: 4, perSec: 2.5, resKey: "wood", label: "Wood" },
       { id: "foundry", name: "Bronze & Iron Foundry", count: 1, baseWood: 26, baseMetal: 12, perSec: 1.6, resKey: "metal", label: "Metal" },
       { id: "granary", name: "State Granary & Housing", count: 1, baseWood: 34, baseMetal: 8, perSec: 1.8, resKey: "pop", label: "Pop growth" }
@@ -237,13 +242,13 @@ function startGame(stateKey) {
 
   if (stateKey === "qin") {
     document.getElementById("boss-title").textContent = "Endgame Boss: The Six-State Vertical Coalition (Era IV)";
-    document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.coalitionBossCombatPower}</strong>`;
+    document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.coalitionBossCombatPower.toLocaleString()}</strong>`;
   } else {
     document.getElementById("boss-title").textContent = "Endgame Boss: The Qin War Machine (Era IV)";
-    document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.qinBossCombatPower}</strong>`;
+    document.getElementById("boss-desc").innerHTML = `Required Recommended Combat Power: <strong>${CONFIG.qinBossCombatPower.toLocaleString()}</strong>`;
   }
 
-  logEvent(`You have taken command of ${game.stateName}. Keep Wheat stocked to feed your people!`);
+  logEvent(`You have taken command of ${game.stateName}. Keep Wheat above your population thresholds!`);
   renderAll();
 
   if (loopId) clearInterval(loopId);
@@ -256,22 +261,51 @@ function getTimeDevastationScale() {
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
 }
 
+function getWheatThresholds() {
+  const stallThreshold = Math.floor(game.pop * CONFIG.wheatStallPerPop);
+  const famineThreshold = Math.floor(game.pop * CONFIG.wheatFaminePerPop);
+  return { stallThreshold, famineThreshold };
+}
+
 function getRates() {
   const b = Object.fromEntries(game.buildings.map(x => [x.id, x.count]));
   const decreeMult = game.decreeTimer > 0 ? 1.35 : 1.0;
   const eraBoost = 1 + (game.era - 1) * 0.12;
 
-  const grossWheat = (b.farms * 3.2) * game.wheatMult * decreeMult * eraBoost;
-  const wheatUpkeep = game.pop * CONFIG.wheatUpkeepPerPop;
+  const grossWheat = (b.farms * 3.5) * game.wheatMult * decreeMult * eraBoost;
+  // Consumption scales linearly with population AND adds extra strain as cities grow large
+  const perCapitaRate = CONFIG.wheatUpkeepPerPop + (game.pop * CONFIG.wheatUpkeepPopScale * 0.01);
+  const wheatUpkeep = game.pop * perCapitaRate;
   const netWheatRate = grossWheat - wheatUpkeep;
 
   const woodRate = (b.camps * 2.5) * game.woodMult * decreeMult * eraBoost;
   const metalRate = (b.foundry * 1.6) * game.metalMult * decreeMult * eraBoost;
 
-  const hasGrain = game.wheat > 20 || netWheatRate > 0;
-  const popRate = hasGrain ? (b.granary * 1.8) * game.popMult * decreeMult : 0;
+  const { stallThreshold, famineThreshold } = getWheatThresholds();
+  let popRate = 0;
+  let foodState = "fed"; // "fed" | "stalled" | "famine"
 
-  return { netWheatRate, wheatUpkeep, woodRate, metalRate, popRate, hasGrain };
+  if (game.wheat < famineThreshold) {
+    foodState = "famine";
+    popRate = -Math.max(1, game.pop * CONFIG.famineDecayPerSec);
+  } else if (game.wheat < stallThreshold) {
+    foodState = "stalled";
+    popRate = 0;
+  } else {
+    foodState = "fed";
+    popRate = (b.granary * 1.8) * game.popMult * decreeMult;
+  }
+
+  return {
+    netWheatRate,
+    wheatUpkeep,
+    woodRate,
+    metalRate,
+    popRate,
+    foodState,
+    stallThreshold,
+    famineThreshold
+  };
 }
 
 function getCombatPower() {
@@ -291,14 +325,21 @@ function gameTick() {
   game.wheat = Math.max(0, game.wheat + rates.netWheatRate);
   game.wood += rates.woodRate;
   game.metal += rates.metalRate;
-  game.pop += rates.popRate;
+  game.pop = Math.max(50, game.pop + rates.popRate);
 
   const targetEra = Math.min(4, Math.floor(game.elapsedSeconds / CONFIG.eraDurationSeconds) + 1);
   if (targetEra > game.era) {
     advanceEra(targetEra);
   }
 
-  if (game.elapsedSeconds >= game.nextCrisisAt) {
+  // At 10:00 (600s), if the player hasn't attacked yet, the Endgame Boss invades automatically!
+  if (game.elapsedSeconds >= CONFIG.forcedEndgameSeconds && !game.gameOver) {
+    renderAll();
+    fightEndgameBoss(true);
+    return;
+  }
+
+  if (game.elapsedSeconds >= game.nextCrisisAt && game.elapsedSeconds < CONFIG.forcedEndgameSeconds) {
     game.nextCrisisAt += CONFIG.crisisIntervalSeconds;
     triggerRandomEvent();
   }
@@ -360,11 +401,12 @@ function advanceEra(newEra) {
     const bossBtn = document.getElementById("boss-btn");
     bossBtn.disabled = false;
     bossBtn.textContent = "Launch Final Battle for Unification!";
-    logEvent(`Entered ${ERAS[3].name}. The final struggle for China has begun!`);
+    const enemyTitle = game.stateKey === "qin" ? "The Six-State Coalition" : "The Qin War Machine";
+    logEvent(`Entered ${ERAS[3].name}. Strike now or ${enemyTitle} will invade at 10:00!`);
     showModal(
       "Era IV: The Final Struggle",
       "The Wars of Unification Begin (260–221 BCE)",
-      "The smaller states are falling. Prepare your armies and challenge the Endgame Boss when your Combat Power is ready!",
+      `The smaller states have fallen. You may launch your offensive now—or keep building until 10:00, when ${enemyTitle} will march on your borders automatically!`,
       "“All under Heaven has long suffered from endless war; only a single ruler can bring peace to the four seas.”",
       "Sima Qian, Records of the Grand Historian (Shiji), Annals of Qin."
     );
@@ -565,8 +607,9 @@ function launchRaid() {
   renderAll();
 }
 
-function fightEndgameBoss() {
-  if (!game || game.era < 4 || game.gameOver) return;
+function fightEndgameBoss(forcedByTimer = false) {
+  if (!game || game.gameOver) return;
+  if (!forcedByTimer && game.era < 4) return;
 
   const bossName = game.stateKey === "qin" ? "The Six-State Coalition" : "The Qin Hegemon";
   const bossPower = game.stateKey === "qin" ? CONFIG.coalitionBossCombatPower : CONFIG.qinBossCombatPower;
@@ -577,6 +620,10 @@ function fightEndgameBoss() {
   game.gameOver = true;
   clearInterval(loopId);
 
+  const triggerIntro = forcedByTimer
+    ? `At 10:00, ${bossName} launched a full-scale invasion of your borders! `
+    : "";
+
   if (result.won) {
     const altHistoryNote = game.stateKey === "qin"
       ? "Just as in 221 BCE, Qin unifies All Under Heaven and establishes the first imperial dynasty!"
@@ -585,7 +632,7 @@ function fightEndgameBoss() {
     showModal(
       "VICTORY — CHINA UNIFIED!",
       `${game.stateName} Defeats ${bossName}`,
-      `Your ${formatForm(game.formation)} (Effective Power ${result.playerEff}) overwhelmed ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower}). ${altHistoryNote}`,
+      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) overwhelmed ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). ${altHistoryNote}`,
       "“Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.”",
       "Sima Qian, Records of the Grand Historian (Shiji), Basic Annals of Qin Shi Huang."
     );
@@ -593,7 +640,7 @@ function fightEndgameBoss() {
     showModal(
       "DEFEAT — ABSORBED INTO THE EMPIRE",
       `${bossName} Overwhelms ${game.stateName}`,
-      `Your ${formatForm(game.formation)} (Effective Power ${result.playerEff}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower}). Build more Population and try a stronger formation counter next time!`,
+      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). Build more Population and try a stronger formation counter next time!`,
       "“When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.”",
       "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017)."
     );
@@ -635,12 +682,14 @@ function renderTimeline() {
     list.appendChild(div);
   });
 
+  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
   if (game.era < 4) {
     const nextEraTime = game.era * CONFIG.eraDurationSeconds;
     document.getElementById("next-era-countdown").textContent =
-      `Next Era in: ${formatSeconds(nextEraTime - game.elapsedSeconds)}`;
+      `Next Era in: ${formatSeconds(nextEraTime - game.elapsedSeconds)} | Rival Invasion at 10:00 (${formatSeconds(timeToInvasion)})`;
   } else {
-    document.getElementById("next-era-countdown").textContent = "Final Era Active — Challenge the Boss!";
+    document.getElementById("next-era-countdown").textContent =
+      `FINAL INVASION IN: ${formatSeconds(timeToInvasion)} — Attack first or hold the line!`;
   }
 }
 
@@ -667,14 +716,37 @@ function renderAll() {
   document.getElementById("res-wood").textContent = Math.floor(game.wood);
   document.getElementById("res-metal").textContent = Math.floor(game.metal);
   document.getElementById("res-pop").textContent = Math.floor(game.pop);
-  document.getElementById("res-power").textContent = getCombatPower();
+  document.getElementById("res-power").textContent = getCombatPower().toLocaleString();
+
+  // Wheat & Population threshold visual feedback
+  const wheatCard = document.getElementById("wheat-card");
+  const popCard = document.getElementById("pop-card");
+  wheatCard.classList.remove("warning", "danger");
+  popCard.classList.remove("warning", "danger");
 
   const wSign = rates.netWheatRate >= 0 ? "+" : "";
-  const starveNote = rates.hasGrain ? "" : " (Low Wheat!)";
   document.getElementById("rate-wheat").textContent = `${wSign}${rates.netWheatRate.toFixed(1)}/s (upkeep -${rates.wheatUpkeep.toFixed(1)})`;
+  document.getElementById("wheat-thresholds").textContent = `Stall < ${rates.stallThreshold} | Famine < ${rates.famineThreshold}`;
+
+  if (rates.foodState === "famine") {
+    wheatCard.classList.add("danger");
+    popCard.classList.add("danger");
+    document.getElementById("rate-pop").textContent = `${rates.popRate.toFixed(1)}/s (FAMINE!)`;
+  } else if (rates.foodState === "stalled") {
+    wheatCard.classList.add("warning");
+    popCard.classList.add("warning");
+    document.getElementById("rate-pop").textContent = `0.0/s (Wheat Stalled)`;
+  } else {
+    document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s`;
+  }
+
   document.getElementById("rate-wood").textContent = `+${rates.woodRate.toFixed(1)}/s`;
   document.getElementById("rate-metal").textContent = `+${rates.metalRate.toFixed(1)}/s`;
-  document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s${starveNote}`;
+
+  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
+  const attackerName = game.stateKey === "qin" ? "Coalition" : "Qin";
+  document.getElementById("boss-deadline").textContent =
+    `${attackerName} invades automatically at 10:00 (in ${formatSeconds(timeToInvasion)})`;
 
   const decreeBtn = document.getElementById("decree-btn");
   decreeBtn.disabled = game.decreeCooldown > 0 || game.wheat < 40 || game.wood < 30;
@@ -775,6 +847,6 @@ function openHowToPlay() {
   showModal(
     "Controls & Rules",
     "How to Play",
-    "1. Click Play to open the Warring States map, hover over state names to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Wheat feeds your population—if Wheat runs low, population growth pauses.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids.\n4. Combat Power equals 50% of your Population (+ frontier bonuses). Match Chariot > Crossbow > Pike > Chariot."
+    "1. Click Play to open the Warring States map, hover over state names to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Larger populations consume more Wheat. If Wheat drops below 40% of your Population, growth stalls; below 15%, famine reduces Population.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids.\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
   );
 }
