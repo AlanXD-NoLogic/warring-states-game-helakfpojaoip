@@ -12,6 +12,40 @@ const CONFIG = {
 // ============================================================
 // MAP TERRITORIES & PLAYABLE STATES
 // ============================================================
+// Normalized polygon points (0..1) tracing each state's shape on the map
+const STATE_POLYGONS = {
+  qin: [
+    [0.29, 0.28], [0.28, 0.34], [0.27, 0.42], [0.25, 0.50], [0.21, 0.57],
+    [0.17, 0.65], [0.16, 0.74], [0.19, 0.83], [0.24, 0.91], [0.30, 0.92],
+    [0.36, 0.88], [0.41, 0.81], [0.42, 0.73], [0.39, 0.65], [0.36, 0.58],
+    [0.33, 0.52], [0.32, 0.44], [0.31, 0.35]
+  ],
+  chu: [
+    [0.37, 0.61], [0.42, 0.59], [0.47, 0.56], [0.51, 0.51], [0.55, 0.48],
+    [0.60, 0.51], [0.62, 0.61], [0.60, 0.72], [0.56, 0.81], [0.51, 0.88],
+    [0.46, 0.96], [0.42, 0.94], [0.41, 0.84], [0.39, 0.73]
+  ],
+  qi: [
+    [0.50, 0.47], [0.53, 0.40], [0.57, 0.35], [0.62, 0.36], [0.67, 0.38],
+    [0.65, 0.43], [0.60, 0.46], [0.55, 0.49]
+  ],
+  zhao: [
+    [0.31, 0.25], [0.38, 0.21], [0.45, 0.19], [0.49, 0.22], [0.48, 0.31],
+    [0.47, 0.39], [0.42, 0.41], [0.36, 0.39], [0.32, 0.34]
+  ],
+  wei: [
+    [0.35, 0.41], [0.42, 0.40], [0.48, 0.41], [0.50, 0.48], [0.45, 0.54],
+    [0.38, 0.55], [0.34, 0.49]
+  ],
+  han: [
+    [0.34, 0.55], [0.41, 0.54], [0.46, 0.56], [0.44, 0.61], [0.36, 0.61]
+  ],
+  yan: [
+    [0.48, 0.22], [0.54, 0.14], [0.61, 0.06], [0.63, 0.08], [0.57, 0.20],
+    [0.53, 0.29], [0.48, 0.31]
+  ]
+};
+
 const TERRITORIES = {
   qin: {
     territoryName: "Guanzhong & Western Basin",
@@ -135,11 +169,16 @@ const BIBLIOGRAPHY = [
 ];
 
 // ============================================================
-// SCREEN NAVIGATION & MAP HOVER / SELECTION
+// SCREEN NAVIGATION & WHOLE-STATE POPUP ON HOVER
 // ============================================================
+let hoveredStateKey = null;
+
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(sc => sc.classList.remove("active"));
   document.getElementById(screenId).classList.add("active");
+  if (screenId === "map-screen") {
+    renderStatePopupCanvas();
+  }
 }
 
 function openMapScreen() {
@@ -147,8 +186,96 @@ function openMapScreen() {
 }
 
 function backToTitle() {
+  hoveredStateKey = null;
+  renderStatePopupCanvas();
   showScreen("start-screen");
 }
+
+function hoverState(key) {
+  hoveredStateKey = key;
+  inspectTerritory(key);
+  renderStatePopupCanvas();
+}
+
+function clearHoveredState() {
+  hoveredStateKey = null;
+  renderStatePopupCanvas();
+}
+
+function renderStatePopupCanvas() {
+  const canvas = document.getElementById("state-popup-canvas");
+  const img = document.getElementById("base-map-img");
+  if (!canvas || !img) return;
+
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width === 0 || rect.height === 0) return;
+
+  canvas.width = Math.round(rect.width);
+  canvas.height = Math.round(rect.height);
+
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (!hoveredStateKey || !STATE_POLYGONS[hoveredStateKey] || !img.complete || img.naturalWidth === 0) {
+    return;
+  }
+
+  const pts = STATE_POLYGONS[hoveredStateKey].map(([nx, ny]) => [
+    nx * canvas.width,
+    ny * canvas.height
+  ]);
+
+  // Compute bounding box & center of hovered state
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const [x, y] of pts) {
+    if (x < minX) minX = x;
+    if (y < minY) minY = y;
+    if (x > maxX) maxX = x;
+    if (y > maxY) maxY = y;
+  }
+  const cx = (minX + maxX) / 2;
+  const cy = (minY + maxY) / 2;
+
+  ctx.save();
+  // Lift upward and scale slightly so the whole state pops forward
+  const scale = 1.045;
+  const liftY = -8;
+  ctx.translate(cx, cy + liftY);
+  ctx.scale(scale, scale);
+  ctx.translate(-cx, -cy);
+
+  // Clip to state shape and draw lifted map region with shadow & subtle highlight
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => {
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+
+  ctx.shadowColor = "rgba(0, 0, 0, 0.42)";
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 6;
+
+  ctx.clip();
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+  // Reset shadow for crisp edge & subtle pop tint
+  ctx.shadowColor = "transparent";
+  ctx.fillStyle = "rgba(255, 255, 255, 0.10)";
+  ctx.fill();
+  ctx.lineWidth = 2.2;
+  ctx.strokeStyle = "rgba(255, 248, 230, 0.78)";
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+window.addEventListener("resize", () => {
+  if (document.getElementById("map-screen")?.classList.contains("active")) {
+    renderStatePopupCanvas();
+  }
+});
 
 function inspectTerritory(key) {
   const t = TERRITORIES[key];
@@ -612,6 +739,6 @@ function openHowToPlay() {
   showModal(
     "Controls & Rules",
     "How to Play",
-    "1. Click Play to open the Warring States map, hover over territories to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Resources tick up in real time—gather manually or build upgrades to grow Wheat, Wood, Metal, and Population.\n3. Combat Power equals 50% of your Population. Use Chariot > Crossbow > Pike > Chariot when raiding or defending.\n4. Survive eras and random crises to face the Era IV endgame boss."
+    "1. Click Play to open the Warring States map, hover over states to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Resources tick up in real time—gather manually or build upgrades to grow Wheat, Wood, Metal, and Population.\n3. Combat Power equals 50% of your Population. Use Chariot > Crossbow > Pike > Chariot when raiding or defending.\n4. Survive eras and random crises to face the Era IV endgame boss."
   );
 }
