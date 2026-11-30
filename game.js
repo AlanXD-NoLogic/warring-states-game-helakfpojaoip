@@ -5,10 +5,10 @@ const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
   forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
-  crisisIntervalSeconds: 40,      // Roll an event every 32 seconds
-  upgradeCostGrowth: 1.22,        // Upgrade cost growth per level
-  wheatUpkeepPerPop: 0.0095,       // Wheat consumed per pop per second (kept unchanged)
-  wheatUpkeepPopScale: 0.00006,   // Extra upkeep strain as population grows large
+  crisisIntervalSeconds: 32,      // Roll an event every 32 seconds
+  upgradeCostGrowth: 1.24,        // Upgrade cost growth per level
+  wheatUpkeepPerPop: 0.011,       // Wheat consumed per pop per second (kept unchanged)
+  wheatUpkeepPopScale: 0.00008,   // Extra upkeep strain as population grows large
   wheatStallPerPop: 0.30,         // Below (0.30 * pop) Wheat, population growth stalls (kept unchanged)
   wheatFaminePerPop: 0.10,        // Below (0.10 * pop) Wheat, population actively declines!
   famineDecayPerSec: 0.008,       // 0.8% population loss per second during active famine
@@ -305,6 +305,15 @@ function getTimeDevastationScale() {
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
 }
 
+// Scales incoming rival raid power with time, era, and player strength (capped below endgame boss)
+function getRivalRaidPower() {
+  const minutesElapsed = game.elapsedSeconds / 60;
+  const baseScale = 140 + (game.era * 320) + (minutesElapsed * 420) + (game.raidsWon * 140);
+  const playerFactor = getCombatPower() * (0.45 + (game.era * 0.08));
+  const bossCap = (game.stateKey === "qin" ? CONFIG.coalitionBossCombatPower : CONFIG.qinBossCombatPower) * 0.85;
+  return Math.min(bossCap, Math.floor(baseScale + playerFactor));
+}
+
 function getWheatThresholds() {
   const stallThreshold = Math.floor(game.pop * CONFIG.wheatStallPerPop);
   const famineThreshold = Math.floor(game.pop * CONFIG.wheatFaminePerPop);
@@ -528,7 +537,7 @@ function triggerRandomEvent() {
   } else {
     const rivals = ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
     const rivalName = rivals[Math.floor(Math.random() * rivals.length)];
-    const enemyPower = Math.floor((110 + game.era * 140) * (0.9 + Math.random() * 0.25));
+    const enemyPower = Math.floor(getRivalRaidPower() * (0.9 + Math.random() * 0.25));
     const forms = ["chariot", "crossbow", "pike"];
     const enemyForm = forms[Math.floor(Math.random() * forms.length)];
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
@@ -542,7 +551,7 @@ function triggerRandomEvent() {
       showModal(
         "Rival Border Raid Repelled!",
         `${rivalName} Forces Turned Back at the Frontier`,
-        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
+        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
         "'To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.'",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
@@ -554,7 +563,7 @@ function triggerRandomEvent() {
       showModal(
         "Border Raid Defeat!",
         `${rivalName} Raids Your Frontier`,
-        `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
+        `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). You lost ${popLoss} Population.`,
         "'Know the enemy and know yourself; in a hundred battles you will never be in peril.'",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
