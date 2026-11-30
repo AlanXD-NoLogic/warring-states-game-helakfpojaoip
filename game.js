@@ -1,4 +1,4 @@
-// Balance nums
+// BALANCE Nums
 const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
