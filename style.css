@@ -130,12 +130,18 @@ body {
 .top-bar {
   background: #2b2118;
   color: #f4efe6;
-  padding: 10px 20px;
+  padding: 12px 20px;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 10px;
+}
+
+.map-heading {
+  margin: 0;
+  font-size: 1.7rem;
+  letter-spacing: 0.02em;
 }
 
 .top-bar .btn.secondary {
@@ -158,7 +164,6 @@ body {
   background: #dfd1b4;
   border: 2px solid var(--border);
   border-radius: 8px;
-  margin-top: 12px;
   overflow: hidden;
 }
 
@@ -169,40 +174,23 @@ body {
   display: block;
 }
 
-.territory {
+.state-popup-canvas {
   position: absolute;
-  transform: translate(-50%, -50%) scale(1);
-  padding: 7px 12px;
-  border-radius: 6px;
-  font-weight: bold;
-  font-size: 0.88rem;
-  cursor: pointer;
-  border: 2px solid var(--ink);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
   z-index: 2;
 }
 
-.territory.playable {
-  background: rgba(140, 45, 25, 0.92);
-  color: #fff;
-  border-color: #3d0f07;
-}
-
-.territory.playable:hover {
-  transform: translate(-50%, -62%) scale(1.08);
-  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.28);
-  z-index: 3;
-}
-
-.territory.wip {
-  background: rgba(244, 239, 230, 0.9);
-  color: #4f4234;
-  border-style: dashed;
-}
-
-.territory.wip:hover {
-  transform: translate(-50%, -58%) scale(1.05);
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.2);
+.state-hitbox {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
   z-index: 3;
 }
 
