@@ -6,11 +6,15 @@
   --accent: #8c2d19;
   --accent-dark: #631d0f;
   --border: #d8cbb8;
+
+  /* Calligraphy for main display text; Times New Roman for smaller text */
+  --font-calligraphy: "Ma Shan Zheng", "Pinyon Script", "Alex Brush", "Brush Script MT", cursive;
+  --font-body: "Times New Roman", Times, Georgia, serif;
 }
 
 * {
   box-sizing: border-box;
-  font-family: "Georgia", serif;
+  font-family: var(--font-body);
 }
 
 body {
@@ -18,6 +22,75 @@ body {
   background: var(--bg);
   color: var(--ink);
   line-height: 1.5;
+}
+
+/* Main headings & prominent titles */
+h1,
+h2,
+h3,
+h4,
+.map-heading,
+.modal-card h2 {
+  font-family: var(--font-calligraphy);
+  letter-spacing: 0.04em;
+  font-weight: 400;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 5vw, 4rem);
+  line-height: 1.15;
+}
+
+h2,
+.map-heading {
+  font-size: clamp(1.8rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+h3 {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  margin-top: 0;
+}
+
+h4 {
+  font-size: 1.3rem;
+  line-height: 1.25;
+  margin: 0 0 6px;
+}
+
+/* Calligraphic accents on big action buttons & stat numbers */
+.btn.large,
+.res-val {
+  font-family: var(--font-calligraphy);
+  letter-spacing: 0.03em;
+}
+
+.btn.large {
+  padding: 12px 26px;
+  font-size: 1.45rem;
+}
+
+.res-val {
+  display: block;
+  font-size: 1.85rem;
+  font-weight: 400;
+}
+
+/* Keep smaller text, descriptions, hints, badges, and logs crisp in Times New Roman */
+p,
+.subtitle,
+.intro-text,
+.hint,
+.badge,
+.btn,
+.res-label,
+.res-rate,
+.res-sub,
+.event-log,
+.source-box,
+.timeline-step {
+  font-family: var(--font-body);
 }
 
 .screen {
@@ -57,11 +130,6 @@ body {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-}
-
-.btn.large {
-  padding: 12px 26px;
-  font-size: 1.05rem;
 }
 
 .card {
@@ -144,8 +212,7 @@ body {
 
 .map-heading {
   margin: 0;
-  font-size: 1.7rem;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
 }
 
 .top-bar .btn.secondary {
@@ -242,12 +309,6 @@ body {
   display: block;
   font-size: 0.82rem;
   color: var(--muted);
-}
-
-.res-val {
-  display: block;
-  font-size: 1.45rem;
-  font-weight: bold;
 }
 
 .res-rate {
