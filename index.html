@@ -129,6 +129,7 @@
       <div>
         <strong id="hud-state">State: Qin</strong>
         <span id="hud-philosophy" class="badge">Philosophy: Early Zhou Tradition</span>
+        <span id="hud-buff" class="badge hidden">Decree Active</span>
       </div>
       <div class="era-display">
         <span id="hud-era">Era I: Early Partition (475–403 BCE)</span>
@@ -140,22 +141,22 @@
       </div>
     </header>
 
-    <main class="container game-layout">
+    <main class="container game-layout-3col">
       <!-- RESOURCE DASHBOARD -->
       <section class="card resource-bar">
         <div class="res-item">
-          <span class="res-label">Wheat (Food)</span>
-          <span class="res-val" id="res-wheat">100</span>
+          <span class="res-label">Wheat (Feeds Pop)</span>
+          <span class="res-val" id="res-wheat">120</span>
           <span class="res-rate" id="rate-wheat">+2.0/s</span>
         </div>
         <div class="res-item">
           <span class="res-label">Wood</span>
-          <span class="res-val" id="res-wood">60</span>
+          <span class="res-val" id="res-wood">70</span>
           <span class="res-rate" id="rate-wood">+1.5/s</span>
         </div>
         <div class="res-item">
           <span class="res-label">Metal</span>
-          <span class="res-val" id="res-metal">30</span>
+          <span class="res-val" id="res-metal">35</span>
           <span class="res-rate" id="rate-metal">+0.8/s</span>
         </div>
         <div class="res-item">
@@ -166,19 +167,32 @@
         <div class="res-item highlight">
           <span class="res-label">Combat Power (50% Pop)</span>
           <span class="res-val" id="res-power">100</span>
-          <span class="res-rate">Conscripted Levy</span>
+          <span class="res-rate" id="buff-status">Steady Levy</span>
         </div>
       </section>
 
-      <!-- LEFT COLUMN: KINGDOM TENDING & BUILDINGS -->
+      <!-- LEFT COLUMN: KINGDOM TENDING, DECREES & BUILDINGS -->
       <section class="card">
-        <h3>1. Kingdom Tending & Infrastructure</h3>
-        <p class="hint">Gather resources manually or construct upgrades to boost passive generation.</p>
+        <h3>1. Kingdom Administration</h3>
+        <p class="hint">Keep Wheat positive to feed your growing population and avoid stagnation.</p>
 
         <div class="action-row">
-          <button class="btn" onclick="manualGather('wheat')">Harvest Wheat (+12)</button>
-          <button class="btn" onclick="manualGather('wood')">Fell Timber (+10)</button>
-          <button class="btn" onclick="manualGather('metal')">Smelt Bronze/Iron (+6)</button>
+          <button class="btn small" onclick="manualGather('wheat')">Harvest Wheat (+14)</button>
+          <button class="btn small" onclick="manualGather('wood')">Fell Timber (+12)</button>
+          <button class="btn small" onclick="manualGather('metal')">Smelt Metal (+8)</button>
+        </div>
+
+        <div class="decree-box">
+          <strong>State Actions (Cooldowns)</strong>
+          <div class="action-row">
+            <button class="btn small primary" id="decree-btn" onclick="issueReformDecree()">
+              Issue Reform Decree (40 Wheat, 30 Wood)
+            </button>
+            <button class="btn small" id="fortify-btn" onclick="fortifyFrontier()">
+              Fortify & Scout (35 Wood, 20 Metal)
+            </button>
+          </div>
+          <p class="hint" id="decree-hint">Decree boosts resource & pop growth for 25s; Fortify prepares frontier defenses & recon.</p>
         </div>
 
         <hr />
@@ -188,37 +202,36 @@
         </div>
       </section>
 
-      <!-- RIGHT COLUMN: MILITARY RAIDS & ENDGAME BOSS -->
+      <!-- MIDDLE COLUMN: MILITARY RAIDS, ENDGAME BOSS & LOG -->
       <section class="card">
-        <h3>2. Military Operations (Rock-Paper-Scissors)</h3>
+        <h3>2. Military & Chronicle</h3>
         <p class="hint">
-          Pick a tactical formation and launch raids on neighboring states for loot.
           <strong>Chariot > Crossbow > Pike > Chariot.</strong>
         </p>
 
         <label class="formation-label">Select Your Battle Formation:</label>
         <div class="formation-picker">
-          <button class="btn formation-btn selected" data-form="chariot" onclick="selectFormation('chariot')">
+          <button class="btn small formation-btn selected" data-form="chariot" onclick="selectFormation('chariot')">
             Chariot Charge
           </button>
-          <button class="btn formation-btn" data-form="crossbow" onclick="selectFormation('crossbow')">
+          <button class="btn small formation-btn" data-form="crossbow" onclick="selectFormation('crossbow')">
             Crossbow Volley
           </button>
-          <button class="btn formation-btn" data-form="pike" onclick="selectFormation('pike')">
+          <button class="btn small formation-btn" data-form="pike" onclick="selectFormation('pike')">
             Pike Phalanx
           </button>
         </div>
 
         <div class="raid-box">
           <h4>Launch Offensive Raid</h4>
-          <p id="raid-info">Target Power: ~120 | Reward: Wheat, Wood & Metal</p>
-          <button class="btn primary" onclick="launchRaid()">Raid Rival Border</button>
+          <p id="raid-info">Est. Rival Garrison Power: ~180 | Raids Won: 0</p>
+          <button class="btn small primary" onclick="launchRaid()">Raid Rival Border</button>
         </div>
 
         <div class="boss-box" id="boss-box">
-          <h4 id="boss-title">Endgame Boss: The Qin War Machine (Locked until Era IV)</h4>
-          <p id="boss-desc">Required Recommended Combat Power: <strong>1,200+</strong></p>
-          <button class="btn danger" id="boss-btn" onclick="fightEndgameBoss()" disabled>
+          <h4 id="boss-title">Endgame Boss: The Qin War Machine (Era IV)</h4>
+          <p id="boss-desc">Required Recommended Combat Power: <strong>1,200</strong></p>
+          <button class="btn small danger" id="boss-btn" onclick="fightEndgameBoss()" disabled>
             Unlocks in Era IV
           </button>
         </div>
@@ -227,6 +240,15 @@
         <h4>Chronicle Log</h4>
         <div id="event-log" class="event-log"></div>
       </section>
+
+      <!-- RIGHT COLUMN: HISTORICAL TIMELINE -->
+      <aside class="card timeline-panel">
+        <h3>3. Historical Timeline</h3>
+        <p class="hint" id="next-era-countdown">Next Era in: --:--</p>
+        <div id="timeline-list" class="timeline-list">
+          <!-- Populated dynamically by game.js -->
+        </div>
+      </aside>
     </main>
   </div>
 
