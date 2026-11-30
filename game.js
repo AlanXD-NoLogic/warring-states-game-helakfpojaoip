@@ -7,6 +7,8 @@ const CONFIG = {
   crisisIntervalSeconds: 45,     // Roll an event every 45 seconds
   upgradeCostGrowth: 1.22,       // Smoother mid-game upgrade curve
   wheatUpkeepPerPop: 0.015,      // Wheat consumed per population per second
+  lossScalePerMinute: 0.25,      // +25% devastation per minute elapsed
+  lossScalePerEra: 0.20,         // +20% extra devastation per era
   decreeDurationSeconds: 25,     // Reform decree active window
   decreeCooldownSeconds: 50,     // Cooldown between decrees
   fortifyCooldownSeconds: 40,    // Cooldown between frontier fortifications
@@ -248,6 +250,12 @@ function startGame(stateKey) {
   loopId = setInterval(gameTick, CONFIG.tickMs);
 }
 
+// Scales disaster and raid losses upward as elapsed time and eras advance
+function getTimeDevastationScale() {
+  const minutesElapsed = game.elapsedSeconds / 60;
+  return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
+}
+
 function getRates() {
   const b = Object.fromEntries(game.buildings.map(x => [x.id, x.count]));
   const decreeMult = game.decreeTimer > 0 ? 1.35 : 1.0;
@@ -376,24 +384,26 @@ function pickNextEventId() {
 
 function triggerRandomEvent() {
   const evId = pickNextEventId();
+  const scale = getTimeDevastationScale();
 
   if (evId === "flood") {
-    const woodLoss = Math.min(game.wood, 30);
-    const wheatLoss = Math.min(game.wheat, 40);
+    const woodLoss = Math.min(game.wood, Math.floor(30 * scale));
+    const wheatLoss = Math.min(game.wheat, Math.floor(40 * scale));
     game.wood -= woodLoss;
     game.wheat -= wheatLoss;
-    logEvent(`Crisis: Yellow River Flood! Lost ${Math.floor(wheatLoss)} Wheat and ${Math.floor(woodLoss)} Wood.`);
+    logEvent(`Crisis: Yellow River Flood! Lost ${wheatLoss} Wheat and ${woodLoss} Wood (x${scale.toFixed(2)} severity).`);
     showModal(
       "Natural Disaster",
       "The Yellow River Breaks Its Dikes!",
-      `Heavy rains have flooded farmlands and washed away wooden embankments (-${Math.floor(wheatLoss)} Wheat, -${Math.floor(woodLoss)} Wood).`,
+      `Heavy rains have flooded farmlands and washed away wooden embankments (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
       "“In autumn the waters rose and overflowed the dikes, submerging fields and dwellings across the plain.”",
       "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
   } else if (evId === "drought") {
-    const wheatLoss = Math.floor(game.wheat * 0.22);
+    const lossPct = Math.min(0.65, 0.22 * scale);
+    const wheatLoss = Math.floor(game.wheat * lossPct);
     game.wheat -= wheatLoss;
-    logEvent(`Crisis: Drought & Locusts wiped out ${wheatLoss} Wheat.`);
+    logEvent(`Crisis: Drought & Locusts wiped out ${wheatLoss} Wheat (${Math.round(lossPct * 100)}% of stockpiles).`);
     showModal(
       "Agricultural Crisis",
       "Drought and Locusts Strike the Countryside",
@@ -402,7 +412,8 @@ function triggerRandomEvent() {
       "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables."
     );
   } else if (evId === "pestilence") {
-    const popLoss = Math.floor(game.pop * 0.1);
+    const popPct = Math.min(0.45, 0.10 * scale);
+    const popLoss = Math.floor(game.pop * popPct);
     game.pop = Math.max(60, game.pop - popLoss);
     logEvent(`Crisis: Epidemic sickness reduced Population by ${popLoss}.`);
     showModal(
@@ -413,15 +424,15 @@ function triggerRandomEvent() {
       "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
     );
   } else if (evId === "earthquake") {
-    const metalLoss = Math.min(game.metal, 20);
-    const woodLoss = Math.min(game.wood, 25);
+    const metalLoss = Math.min(game.metal, Math.floor(20 * scale));
+    const woodLoss = Math.min(game.wood, Math.floor(25 * scale));
     game.metal -= metalLoss;
     game.wood -= woodLoss;
-    logEvent(`Crisis: Earthquake shook the region! Lost ${Math.floor(woodLoss)} Wood and ${Math.floor(metalLoss)} Metal.`);
+    logEvent(`Crisis: Earthquake shook the region! Lost ${woodLoss} Wood and ${metalLoss} Metal.`);
     showModal(
       "Seismic Crisis",
       "Earthquake Rocks Walls and Foundries",
-      `Tremors crack stone walls and disrupt workshops (-${Math.floor(woodLoss)} Wood, -${Math.floor(metalLoss)} Metal).`,
+      `Tremors crack stone walls and disrupt workshops (-${woodLoss} Wood, -${metalLoss} Metal).`,
       "“The earth quaked and rivers surged, shaking the foundations of cities and mountains alike.”",
       "Sima Qian, Records of the Grand Historian (Shiji), in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
@@ -434,18 +445,21 @@ function triggerRandomEvent() {
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
     if (result.won) {
-      game.metal += 25;
-      game.wheat += 45;
-      logEvent(`Repelled ${rivalName} border raid! (+45 Wheat, +25 Metal).`);
+      const lootWheat = Math.floor(45 * scale);
+      const lootMetal = Math.floor(25 * scale);
+      game.metal += lootMetal;
+      game.wheat += lootWheat;
+      logEvent(`Repelled ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
       showModal(
         "Rival Border Raid Repelled!",
         `${rivalName} Forces Turned Back at the Frontier`,
-        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +45 Wheat and +25 Metal.`,
+        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
         "“To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.”",
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     } else {
-      const popLoss = Math.floor(game.pop * 0.09);
+      const popPct = Math.min(0.4, 0.09 * scale);
+      const popLoss = Math.floor(game.pop * popPct);
       game.pop = Math.max(60, game.pop - popLoss);
       logEvent(`${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
       showModal(
@@ -523,6 +537,7 @@ function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
 
 function launchRaid() {
   if (!game || game.paused || game.gameOver) return;
+  const scale = getTimeDevastationScale();
   const enemyPower = Math.floor(90 + game.era * 115 + game.raidsWon * 30);
   const forms = ["chariot", "crossbow", "pike"];
   const enemyForm = forms[Math.floor(Math.random() * forms.length)];
@@ -538,9 +553,14 @@ function launchRaid() {
     game.metal += lootMetal;
     logEvent(`Raid Victory! Looted +${lootWheat} Wheat, +${lootWood} Wood, +${lootMetal} Metal.`);
   } else {
-    const popLoss = Math.floor(game.pop * 0.08);
+    const popPct = Math.min(0.38, 0.08 * scale);
+    const popLoss = Math.floor(game.pop * popPct);
+    const wheatLoss = Math.min(game.wheat, Math.floor(25 * scale));
+    const metalLoss = Math.min(game.metal, Math.floor(15 * scale));
     game.pop = Math.max(60, game.pop - popLoss);
-    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop.`);
+    game.wheat -= wheatLoss;
+    game.metal -= metalLoss;
+    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop, ${wheatLoss} Wheat, ${metalLoss} Metal.`);
   }
   renderAll();
 }
