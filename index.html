@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- STATE SELECTION SCREEN -->
+  <!-- TITLE SCREEN -->
   <div id="start-screen" class="screen active">
     <div class="container center-box">
       <h1>Warring States: Struggle for Unification</h1>
@@ -18,43 +18,123 @@
         endgame confrontation against the Qin Hegemon.
       </p>
 
-      <div class="state-grid">
-        <div class="card state-card" onclick="startGame('qin')">
-          <h2>Qin (秦)</h2>
-          <span class="badge">Legalism</span>
-          <p>Western frontier powerhouse. Adopts Shang Yang's strict agricultural and military reforms.</p>
-          <ul>
-            <li><strong>Trait:</strong> +25% Wheat production</li>
-            <li><strong>Endgame:</strong> Face the Six-State Coalition</li>
-          </ul>
-          <button class="btn primary">Rule as Qin</button>
-        </div>
-
-        <div class="card state-card" onclick="startGame('chu')">
-          <h2>Chu (楚)</h2>
-          <span class="badge">Daoism & Southern Traditions</span>
-          <p>Vast southern kingdom rich in land, waterways, and distinct ritual culture.</p>
-          <ul>
-            <li><strong>Trait:</strong> +30% Population growth rate</li>
-            <li><strong>Endgame:</strong> Defeat Qin to rewrite history</li>
-          </ul>
-          <button class="btn primary">Rule as Chu</button>
-        </div>
-
-        <div class="card state-card" onclick="startGame('qi')">
-          <h2>Qi (齊)</h2>
-          <span class="badge">Confucianism & Jixia Academy</span>
-          <p>Wealthy eastern coastal state and sponsor of the Hundred Schools of Thought.</p>
-          <ul>
-            <li><strong>Trait:</strong> +25% Wood & Metal output</li>
-            <li><strong>Endgame:</strong> Defeat Qin to rewrite history</li>
-          </ul>
-          <button class="btn primary">Rule as Qi</button>
-        </div>
+      <div class="title-actions">
+        <button class="btn primary large" onclick="openMapScreen()">Play</button>
+        <button class="btn secondary" onclick="openBibliography()">Primary Sources</button>
+        <button class="btn secondary" onclick="openHowToPlay()">How to Play</button>
       </div>
-
-      <button class="btn secondary" onclick="openBibliography()">View Primary Sources & Bibliography</button>
     </div>
+  </div>
+
+  <!-- INTERACTIVE WARRING STATES MAP SELECTION SCREEN -->
+  <div id="map-screen" class="screen">
+    <header class="top-bar">
+      <div>
+        <strong>Select Your State — Warring States Map</strong>
+        <span class="badge">Hover a territory to inspect</span>
+      </div>
+      <div>
+        <button class="btn small secondary" onclick="backToTitle()">Back to Title</button>
+      </div>
+    </header>
+
+    <main class="container map-layout">
+      <section class="card map-panel">
+        <h3>Ancient China (c. 475 BCE)</h3>
+        <p class="hint">Hover over a territory to inspect it. Click <strong>Qin</strong>, <strong>Chu</strong>, or <strong>Qi</strong> to begin.</p>
+
+        <div class="china-map-board" aria-label="Interactive map of Warring States China">
+          <!-- Non-Playable States (Work in Progress) -->
+          <button
+            type="button"
+            class="territory wip"
+            style="left: 44%; top: 14%;"
+            data-region="yan"
+            onmouseenter="inspectTerritory('yan')"
+            onclick="clickWipTerritory('yan')"
+          >
+            Yan (燕) • WIP
+          </button>
+
+          <button
+            type="button"
+            class="territory wip"
+            style="left: 34%; top: 31%;"
+            data-region="zhao"
+            onmouseenter="inspectTerritory('zhao')"
+            onclick="clickWipTerritory('zhao')"
+          >
+            Zhao (趙) • WIP
+          </button>
+
+          <button
+            type="button"
+            class="territory wip"
+            style="left: 39%; top: 47%;"
+            data-region="wei"
+            onmouseenter="inspectTerritory('wei')"
+            onclick="clickWipTerritory('wei')"
+          >
+            Wei (魏) • WIP
+          </button>
+
+          <button
+            type="button"
+            class="territory wip"
+            style="left: 33%; top: 56%;"
+            data-region="han"
+            onmouseenter="inspectTerritory('han')"
+            onclick="clickWipTerritory('han')"
+          >
+            Han (韓) • WIP
+          </button>
+
+          <!-- Playable States -->
+          <button
+            type="button"
+            class="territory playable"
+            style="left: 16%; top: 42%;"
+            data-region="qin"
+            onmouseenter="inspectTerritory('qin')"
+            onclick="selectPlayableState('qin')"
+          >
+            Qin (秦)
+          </button>
+
+          <button
+            type="button"
+            class="territory playable"
+            style="left: 53%; top: 34%;"
+            data-region="qi"
+            onmouseenter="inspectTerritory('qi')"
+            onclick="selectPlayableState('qi')"
+          >
+            Qi (齊)
+          </button>
+
+          <button
+            type="button"
+            class="territory playable"
+            style="left: 36%; top: 73%;"
+            data-region="chu"
+            onmouseenter="inspectTerritory('chu')"
+            onclick="selectPlayableState('chu')"
+          >
+            Chu (楚)
+          </button>
+        </div>
+      </section>
+
+      <aside class="card inspector-panel" id="territory-inspector">
+        <span id="insp-status" class="badge">Territory Inspector</span>
+        <h3 id="insp-title">Hover over a territory</h3>
+        <p id="insp-state"><strong>State:</strong> —</p>
+        <p id="insp-bonus"><strong>State Bonus:</strong> —</p>
+        <p id="insp-desc" class="hint">
+          Move your cursor over any state on the map to read its territory details, state bonus, and historical overview.
+        </p>
+      </aside>
+    </main>
   </div>
 
   <!-- MAIN GAME SCREEN -->
@@ -164,7 +244,7 @@
     </main>
   </div>
 
-  <!-- POP-UP MODAL (HISTORICAL EVENTS, CRISES, BIBLIOGRAPHY, ENDING) -->
+  <!-- POP-UP MODAL -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal-card">
       <span id="modal-tag" class="badge">Historical Chronicle</span>
