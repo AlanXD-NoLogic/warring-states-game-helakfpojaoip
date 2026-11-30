@@ -1,17 +1,22 @@
-// BALANCE Nums
+// ============================================================
+// TUNABLE GAME BALANCE PARAMETERS (All TBD numbers live here!)
+// ============================================================
 const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
   eraDurationSeconds: 150,        // 2.5 minutes per era -> Era IV starts at 7:30 (450s)
   forcedEndgameSeconds: 600,      // At 10:00 (600s), the Endgame Boss attacks you automatically!
   crisisIntervalSeconds: 45,      // Roll an event every 45 seconds
   upgradeCostGrowth: 1.22,        // Smoother mid-game upgrade curve
-  wheatUpkeepPerPop: 0.010,       // Base Wheat consumed per population per second
-  wheatUpkeepPopScale: 0.00015,   // Extra upkeep scaling as population grows massive
-  wheatStallPerPop: 0.30,         // Below (0.40 * pop) Wheat, population growth stalls
-  wheatFaminePerPop: 0.15,        // Below (0.15 * pop) Wheat, population actively declines!
-  famineDecayPerSec: 0.012,       // 1.2% population loss per second during active famine
-  lossScalePerMinute: 0.25,       // +25% devastation per minute elapsed
-  lossScalePerEra: 0.20,          // +20% extra devastation per era
+  wheatUpkeepPerPop: 0.0085,      // Tuned down base Wheat consumed per pop per second
+  wheatUpkeepPopScale: 0.00004,   // Gentler extra upkeep scaling as population grows large
+  wheatStallPerPop: 0.25,         // Below (0.25 * pop) Wheat, population growth stalls
+  wheatFaminePerPop: 0.08,        // Below (0.08 * pop) Wheat, population actively declines!
+  famineDecayPerSec: 0.005,       // 0.5% population loss per second during active famine
+  lootScalePerMinute: 0.45,       // Raid loot grows noticeably with elapsed time
+  lootScalePerEra: 0.35,          // Raid loot increases each era
+  lootScalePerRaidWin: 0.12,      // Winning raids unlocks richer frontier targets
+  lossScalePerMinute: 0.12,       // Gentler devastation scaling over time (+12%/min)
+  lossScalePerEra: 0.10,          // Gentler extra devastation per era (+10%/era)
   decreeDurationSeconds: 25,      // Reform decree active window
   decreeCooldownSeconds: 50,      // Cooldown between decrees
   fortifyCooldownSeconds: 40,     // Cooldown between frontier fortifications
@@ -253,7 +258,18 @@ function startGame(stateKey) {
   loopId = setInterval(gameTick, CONFIG.tickMs);
 }
 
-// Scales disaster and raid losses upward as elapsed time and eras advance
+// Scales raid rewards upward as time passes, eras progress, and raids are won
+function getLootScale() {
+  const minutesElapsed = game.elapsedSeconds / 60;
+  return (
+    1 +
+    (minutesElapsed * CONFIG.lootScalePerMinute) +
+    ((game.era - 1) * CONFIG.lootScalePerEra) +
+    (game.raidsWon * CONFIG.lootScalePerRaidWin)
+  );
+}
+
+// Scales disaster and raid losses gently as elapsed time and eras advance
 function getTimeDevastationScale() {
   const minutesElapsed = game.elapsedSeconds / 60;
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
@@ -268,10 +284,10 @@ function getWheatThresholds() {
 function getRates() {
   const b = Object.fromEntries(game.buildings.map(x => [x.id, x.count]));
   const decreeMult = game.decreeTimer > 0 ? 1.35 : 1.0;
-  const eraBoost = 1 + (game.era - 1) * 0.12;
+  const eraBoost = 1 + (game.era - 1) * 0.14;
 
   const grossWheat = (b.farms * 3.5) * game.wheatMult * decreeMult * eraBoost;
-  // Consumption scales linearly with population AND adds extra strain as cities grow large
+  // Tuned-down population upkeep so late-game populations can grow much higher
   const perCapitaRate = CONFIG.wheatUpkeepPerPop + (game.pop * CONFIG.wheatUpkeepPopScale * 0.01);
   const wheatUpkeep = game.pop * perCapitaRate;
   const netWheatRate = grossWheat - wheatUpkeep;
@@ -291,7 +307,7 @@ function getRates() {
     popRate = 0;
   } else {
     foodState = "fed";
-    popRate = (b.granary * 1.8) * game.popMult * decreeMult;
+    popRate = (b.granary * 2.1) * game.popMult * decreeMult;
   }
 
   return {
@@ -367,8 +383,8 @@ function fortifyFrontier() {
   game.wood -= 35;
   game.metal -= 20;
   game.fortifyCooldown = CONFIG.fortifyCooldownSeconds;
-  game.frontierBonus += 35;
-  logEvent(`Fortified frontier & scouted rival borders (+35 permanent Frontier Combat Power).`);
+  game.frontierBonus += 45;
+  logEvent(`Fortified frontier & scouted rival borders (+45 permanent Frontier Combat Power).`);
   renderAll();
 }
 
@@ -385,13 +401,13 @@ function advanceEra(newEra) {
     logEvent(`Entered ${ERAS[1].name}. Adopted ${game.philosophy}.`);
     showModal("Era II Milestone", ev.title, ev.body, ev.quote, ev.citation);
   } else if (newEra === 3) {
-    game.metal += 80;
-    game.wheat += 120;
+    game.metal += 120;
+    game.wheat += 200;
     logEvent(`Entered ${ERAS[2].name}. Cast-iron tools and trigger crossbows spread across the states.`);
     showModal(
       "Era III Tech Breakthrough",
       "Your Artisans Master Cast-Iron Tools & Trigger Crossbows",
-      "Mass-produced iron plowshares boost harvests while bronze crossbow triggers transform infantry warfare (+120 Wheat, +80 Metal).",
+      "Mass-produced iron plowshares boost harvests while bronze crossbow triggers transform infantry warfare (+200 Wheat, +120 Metal).",
       "“With a strong crossbow and a sharp sword, a single soldier can hold a narrow pass against many.”",
       "Sima Qian, Records of the Grand Historian (Shiji), trans. Burton Watson (New York: Columbia University Press, 1993)."
     );
@@ -425,13 +441,14 @@ function pickNextEventId() {
 function triggerRandomEvent() {
   const evId = pickNextEventId();
   const scale = getTimeDevastationScale();
+  const lootScale = getLootScale();
 
   if (evId === "flood") {
-    const woodLoss = Math.min(game.wood, Math.floor(30 * scale));
-    const wheatLoss = Math.min(game.wheat, Math.floor(40 * scale));
+    const woodLoss = Math.min(game.wood, Math.floor(20 * scale));
+    const wheatLoss = Math.min(game.wheat, Math.floor(25 * scale));
     game.wood -= woodLoss;
     game.wheat -= wheatLoss;
-    logEvent(`Crisis: Yellow River Flood! Lost ${wheatLoss} Wheat and ${woodLoss} Wood (x${scale.toFixed(2)} severity).`);
+    logEvent(`Crisis: Yellow River Flood! Lost ${wheatLoss} Wheat and ${woodLoss} Wood.`);
     showModal(
       "Natural Disaster",
       "The Yellow River Breaks Its Dikes!",
@@ -440,7 +457,7 @@ function triggerRandomEvent() {
       "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
     );
   } else if (evId === "drought") {
-    const lossPct = Math.min(0.65, 0.22 * scale);
+    const lossPct = Math.min(0.30, 0.10 * scale);
     const wheatLoss = Math.floor(game.wheat * lossPct);
     game.wheat -= wheatLoss;
     logEvent(`Crisis: Drought & Locusts wiped out ${wheatLoss} Wheat (${Math.round(lossPct * 100)}% of stockpiles).`);
@@ -452,7 +469,7 @@ function triggerRandomEvent() {
       "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables."
     );
   } else if (evId === "pestilence") {
-    const popPct = Math.min(0.45, 0.10 * scale);
+    const popPct = Math.min(0.15, 0.04 * scale);
     const popLoss = Math.floor(game.pop * popPct);
     game.pop = Math.max(60, game.pop - popLoss);
     logEvent(`Crisis: Epidemic sickness reduced Population by ${popLoss}.`);
@@ -464,8 +481,8 @@ function triggerRandomEvent() {
       "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
     );
   } else if (evId === "earthquake") {
-    const metalLoss = Math.min(game.metal, Math.floor(20 * scale));
-    const woodLoss = Math.min(game.wood, Math.floor(25 * scale));
+    const metalLoss = Math.min(game.metal, Math.floor(14 * scale));
+    const woodLoss = Math.min(game.wood, Math.floor(18 * scale));
     game.metal -= metalLoss;
     game.wood -= woodLoss;
     logEvent(`Crisis: Earthquake shook the region! Lost ${woodLoss} Wood and ${metalLoss} Metal.`);
@@ -485,8 +502,8 @@ function triggerRandomEvent() {
     const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
 
     if (result.won) {
-      const lootWheat = Math.floor(45 * scale);
-      const lootMetal = Math.floor(25 * scale);
+      const lootWheat = Math.floor(65 * lootScale);
+      const lootMetal = Math.floor(35 * lootScale);
       game.metal += lootMetal;
       game.wheat += lootWheat;
       logEvent(`Repelled ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
@@ -498,7 +515,7 @@ function triggerRandomEvent() {
         "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
       );
     } else {
-      const popPct = Math.min(0.4, 0.09 * scale);
+      const popPct = Math.min(0.14, 0.035 * scale);
       const popLoss = Math.floor(game.pop * popPct);
       game.pop = Math.max(60, game.pop - popLoss);
       logEvent(`${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
@@ -507,344 +524,4 @@ function triggerRandomEvent() {
         `${rivalName} Raids Your Frontier`,
         `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
         "“Know the enemy and know yourself; in a hundred battles you will never be in peril.”",
-        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
-      );
-    }
-  }
-}
-
-// ============================================================
-// MANUAL TASKS, UPGRADES & OFFENSIVE RAIDS
-// ============================================================
-function manualGather(type) {
-  if (!game || game.paused || game.gameOver) return;
-  if (type === "wheat") game.wheat += 14 * game.wheatMult;
-  if (type === "wood") game.wood += 12 * game.woodMult;
-  if (type === "metal") game.metal += 8 * game.metalMult;
-  renderAll();
-}
-
-function getUpgradeCost(b) {
-  const mult = Math.pow(CONFIG.upgradeCostGrowth, b.count - 1);
-  return {
-    woodCost: Math.floor(b.baseWood * mult),
-    metalCost: Math.floor(b.baseMetal * mult)
-  };
-}
-
-function buyUpgrade(index) {
-  if (!game || game.paused || game.gameOver) return;
-  const b = game.buildings[index];
-  const { woodCost, metalCost } = getUpgradeCost(b);
-
-  if (game.wood >= woodCost && game.metal >= metalCost) {
-    game.wood -= woodCost;
-    game.metal -= metalCost;
-    b.count += 1;
-    logEvent(`Constructed ${b.name} (Lv. ${b.count}).`);
-    renderAll();
-  }
-}
-
-function selectFormation(form) {
-  if (!game) return;
-  game.formation = form;
-  document.querySelectorAll(".formation-btn").forEach(btn => {
-    btn.classList.toggle("selected", btn.dataset.form === form);
-  });
-}
-
-function formatForm(f) {
-  if (f === "chariot") return "Chariot Charge";
-  if (f === "crossbow") return "Crossbow Volley";
-  return "Pike Phalanx";
-}
-
-function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
-  let mult = 1.0;
-  if (
-    (playerForm === "chariot" && enemyForm === "crossbow") ||
-    (playerForm === "crossbow" && enemyForm === "pike") ||
-    (playerForm === "pike" && enemyForm === "chariot")
-  ) {
-    mult = 1.5;
-  } else if (playerForm !== enemyForm) {
-    mult = 0.75;
-  }
-  const playerEff = Math.floor(playerPower * mult);
-  return { won: playerEff >= enemyPower, playerEff, mult };
-}
-
-function launchRaid() {
-  if (!game || game.paused || game.gameOver) return;
-  const scale = getTimeDevastationScale();
-  const enemyPower = Math.floor(90 + game.era * 115 + game.raidsWon * 30);
-  const forms = ["chariot", "crossbow", "pike"];
-  const enemyForm = forms[Math.floor(Math.random() * forms.length)];
-  const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
-
-  if (result.won) {
-    game.raidsWon += 1;
-    const lootWheat = 70 + game.era * 35;
-    const lootWood = 50 + game.era * 22;
-    const lootMetal = 30 + game.era * 16;
-    game.wheat += lootWheat;
-    game.wood += lootWood;
-    game.metal += lootMetal;
-    logEvent(`Raid Victory! Looted +${lootWheat} Wheat, +${lootWood} Wood, +${lootMetal} Metal.`);
-  } else {
-    const popPct = Math.min(0.38, 0.08 * scale);
-    const popLoss = Math.floor(game.pop * popPct);
-    const wheatLoss = Math.min(game.wheat, Math.floor(25 * scale));
-    const metalLoss = Math.min(game.metal, Math.floor(15 * scale));
-    game.pop = Math.max(60, game.pop - popLoss);
-    game.wheat -= wheatLoss;
-    game.metal -= metalLoss;
-    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop, ${wheatLoss} Wheat, ${metalLoss} Metal.`);
-  }
-  renderAll();
-}
-
-function fightEndgameBoss(forcedByTimer = false) {
-  if (!game || game.gameOver) return;
-  if (!forcedByTimer && game.era < 4) return;
-
-  const bossName = game.stateKey === "qin" ? "The Six-State Coalition" : "The Qin Hegemon";
-  const bossPower = game.stateKey === "qin" ? CONFIG.coalitionBossCombatPower : CONFIG.qinBossCombatPower;
-  const forms = ["chariot", "crossbow", "pike"];
-  const bossForm = forms[Math.floor(Math.random() * forms.length)];
-  const result = resolveRPSBattle(getCombatPower(), game.formation, bossPower, bossForm);
-
-  game.gameOver = true;
-  clearInterval(loopId);
-
-  const triggerIntro = forcedByTimer
-    ? `At 10:00, ${bossName} launched a full-scale invasion of your borders! `
-    : "";
-
-  if (result.won) {
-    const altHistoryNote = game.stateKey === "qin"
-      ? "Just as in 221 BCE, Qin unifies All Under Heaven and establishes the first imperial dynasty!"
-      : `Alternate History Unlocked! Instead of falling to Qin in 221 BCE, ${game.stateName} shatters the Qin war machine and unifies China under its own banner!`;
-
-    showModal(
-      "VICTORY — CHINA UNIFIED!",
-      `${game.stateName} Defeats ${bossName}`,
-      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) overwhelmed ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). ${altHistoryNote}`,
-      "“Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.”",
-      "Sima Qian, Records of the Grand Historian (Shiji), Basic Annals of Qin Shi Huang."
-    );
-  } else {
-    showModal(
-      "DEFEAT — ABSORBED INTO THE EMPIRE",
-      `${bossName} Overwhelms ${game.stateName}`,
-      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). Build more Population and try a stronger formation counter next time!`,
-      "“When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.”",
-      "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017)."
-    );
-  }
-}
-
-// ============================================================
-// UI RENDERING, TIMELINE & MODALS
-// ============================================================
-function formatSeconds(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const m = String(Math.floor(s / 60)).padStart(2, "0");
-  const r = String(s % 60).padStart(2, "0");
-  return `${m}:${r}`;
-}
-
-function renderTimeline() {
-  const list = document.getElementById("timeline-list");
-  list.innerHTML = "";
-
-  ERAS.forEach((er) => {
-    const div = document.createElement("div");
-    let cls = "timeline-step";
-    let status = "Upcoming";
-    if (er.num < game.era) {
-      cls += " done";
-      status = "Completed";
-    } else if (er.num === game.era) {
-      cls += " current";
-      status = "Active Now";
-    }
-
-    div.className = cls;
-    div.innerHTML = `
-      <strong>${er.name}</strong>
-      <span class="badge">${status}</span>
-      <p class="hint" style="margin: 4px 0 0;">${er.milestone}</p>
-    `;
-    list.appendChild(div);
-  });
-
-  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
-  if (game.era < 4) {
-    const nextEraTime = game.era * CONFIG.eraDurationSeconds;
-    document.getElementById("next-era-countdown").textContent =
-      `Next Era in: ${formatSeconds(nextEraTime - game.elapsedSeconds)} | Rival Invasion at 10:00 (${formatSeconds(timeToInvasion)})`;
-  } else {
-    document.getElementById("next-era-countdown").textContent =
-      `FINAL INVASION IN: ${formatSeconds(timeToInvasion)} — Attack first or hold the line!`;
-  }
-}
-
-function renderAll() {
-  if (!game) return;
-  const rates = getRates();
-
-  document.getElementById("hud-state").textContent = `State: ${game.stateName}`;
-  document.getElementById("hud-philosophy").textContent = `Philosophy: ${game.philosophy}`;
-  document.getElementById("hud-era").textContent = ERAS[game.era - 1].name;
-  document.getElementById("hud-timer").textContent = `Time: ${formatSeconds(game.elapsedSeconds)}`;
-
-  const buffBadge = document.getElementById("hud-buff");
-  if (game.decreeTimer > 0) {
-    buffBadge.classList.remove("hidden");
-    buffBadge.textContent = `Decree: ${game.decreeTimer}s`;
-    document.getElementById("buff-status").textContent = `+15% Decree Active`;
-  } else {
-    buffBadge.classList.add("hidden");
-    document.getElementById("buff-status").textContent = `Frontier +${game.frontierBonus}`;
-  }
-
-  document.getElementById("res-wheat").textContent = Math.floor(game.wheat);
-  document.getElementById("res-wood").textContent = Math.floor(game.wood);
-  document.getElementById("res-metal").textContent = Math.floor(game.metal);
-  document.getElementById("res-pop").textContent = Math.floor(game.pop);
-  document.getElementById("res-power").textContent = getCombatPower().toLocaleString();
-
-  // Wheat & Population threshold visual feedback
-  const wheatCard = document.getElementById("wheat-card");
-  const popCard = document.getElementById("pop-card");
-  wheatCard.classList.remove("warning", "danger");
-  popCard.classList.remove("warning", "danger");
-
-  const wSign = rates.netWheatRate >= 0 ? "+" : "";
-  document.getElementById("rate-wheat").textContent = `${wSign}${rates.netWheatRate.toFixed(1)}/s (upkeep -${rates.wheatUpkeep.toFixed(1)})`;
-  document.getElementById("wheat-thresholds").textContent = `Stall < ${rates.stallThreshold} | Famine < ${rates.famineThreshold}`;
-
-  if (rates.foodState === "famine") {
-    wheatCard.classList.add("danger");
-    popCard.classList.add("danger");
-    document.getElementById("rate-pop").textContent = `${rates.popRate.toFixed(1)}/s (FAMINE!)`;
-  } else if (rates.foodState === "stalled") {
-    wheatCard.classList.add("warning");
-    popCard.classList.add("warning");
-    document.getElementById("rate-pop").textContent = `0.0/s (Wheat Stalled)`;
-  } else {
-    document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s`;
-  }
-
-  document.getElementById("rate-wood").textContent = `+${rates.woodRate.toFixed(1)}/s`;
-  document.getElementById("rate-metal").textContent = `+${rates.metalRate.toFixed(1)}/s`;
-
-  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
-  const attackerName = game.stateKey === "qin" ? "Coalition" : "Qin";
-  document.getElementById("boss-deadline").textContent =
-    `${attackerName} invades automatically at 10:00 (in ${formatSeconds(timeToInvasion)})`;
-
-  const decreeBtn = document.getElementById("decree-btn");
-  decreeBtn.disabled = game.decreeCooldown > 0 || game.wheat < 40 || game.wood < 30;
-  decreeBtn.textContent = game.decreeCooldown > 0
-    ? `Decree Cooldown (${game.decreeCooldown}s)`
-    : "Issue Reform Decree (40 Wheat, 30 Wood)";
-
-  const fortifyBtn = document.getElementById("fortify-btn");
-  fortifyBtn.disabled = game.fortifyCooldown > 0 || game.wood < 35 || game.metal < 20;
-  fortifyBtn.textContent = game.fortifyCooldown > 0
-    ? `Fortify Cooldown (${game.fortifyCooldown}s)`
-    : "Fortify & Scout (35 Wood, 20 Metal)";
-
-  const nextEnemyEst = 90 + game.era * 115 + game.raidsWon * 30;
-  document.getElementById("raid-info").textContent = `Est. Rival Garrison Power: ~${nextEnemyEst} | Raids Won: ${game.raidsWon}`;
-
-  const list = document.getElementById("upgrade-list");
-  list.innerHTML = "";
-  game.buildings.forEach((b, idx) => {
-    const { woodCost, metalCost } = getUpgradeCost(b);
-    const canAfford = game.wood >= woodCost && game.metal >= metalCost;
-
-    const div = document.createElement("div");
-    div.className = "upgrade-item";
-    div.innerHTML = `
-      <div>
-        <strong>${b.name} (Lv. ${b.count})</strong><br/>
-        <span class="hint">+${b.perSec} ${b.label}/s base</span>
-      </div>
-      <button class="btn small" ${canAfford ? "" : "disabled"} onclick="buyUpgrade(${idx})">
-        Build (${woodCost}W, ${metalCost}M)
-      </button>
-    `;
-    list.appendChild(div);
-  });
-
-  renderTimeline();
-}
-
-function logEvent(msg) {
-  if (!game) return;
-  const log = document.getElementById("event-log");
-  const p = document.createElement("p");
-  p.textContent = `[Era ${game.era}] ${msg}`;
-  log.prepend(p);
-}
-
-function showModal(tag, title, body, quote = "", citation = "") {
-  if (game) game.paused = true;
-  document.getElementById("modal-tag").textContent = tag;
-  document.getElementById("modal-title").textContent = title;
-  const bodyEl = document.getElementById("modal-body");
-  bodyEl.textContent = body;
-  bodyEl.style.whiteSpace = "pre-line";
-
-  const sourceBox = document.getElementById("modal-source-box");
-  if (quote || citation) {
-    sourceBox.classList.remove("hidden");
-    document.getElementById("modal-source-quote").textContent = quote;
-    document.getElementById("modal-source-citation").textContent = citation;
-  } else {
-    sourceBox.classList.add("hidden");
-  }
-
-  const actions = document.getElementById("modal-actions");
-  if (game && game.gameOver) {
-    actions.innerHTML = `<button class="btn primary" onclick="location.reload()">Play Again</button>`;
-  } else {
-    actions.innerHTML = `<button class="btn primary" onclick="closeModal()">Continue</button>`;
-  }
-
-  document.getElementById("modal-overlay").classList.remove("hidden");
-}
-
-function closeModal() {
-  document.getElementById("modal-overlay").classList.add("hidden");
-  if (game && !game.gameOver) {
-    game.paused = false;
-    document.getElementById("pause-btn").textContent = "Pause";
-  }
-}
-
-function togglePause() {
-  if (!game || game.gameOver) return;
-  game.paused = !game.paused;
-  document.getElementById("pause-btn").textContent = game.paused ? "Resume" : "Pause";
-}
-
-function openBibliography() {
-  showModal(
-    "Academic Documentation",
-    "Primary Sources & Reference Bibliography (Chicago Style)",
-    BIBLIOGRAPHY.join("\n\n")
-  );
-}
-
-function openHowToPlay() {
-  showModal(
-    "Controls & Rules",
-    "How to Play",
-    "1. Click Play to open the Warring States map, hover over state names to inspect bonuses, and pick Qin, Chu, or Qi.\n2. Larger populations consume more Wheat. If Wheat drops below 40% of your Population, growth stalls; below 15%, famine reduces Population.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids.\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
-  );
-}
+        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press,
