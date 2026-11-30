@@ -144,10 +144,11 @@
     <main class="container game-layout-3col">
       <!-- RESOURCE DASHBOARD -->
       <section class="card resource-bar">
-        <div class="res-item">
+        <div class="res-item" id="wheat-card">
           <span class="res-label">Wheat (Feeds Pop)</span>
           <span class="res-val" id="res-wheat">120</span>
           <span class="res-rate" id="rate-wheat">+2.0/s</span>
+          <span class="res-sub" id="wheat-thresholds">Stall < 80 | Famine < 30</span>
         </div>
         <div class="res-item">
           <span class="res-label">Wood</span>
@@ -159,7 +160,7 @@
           <span class="res-val" id="res-metal">35</span>
           <span class="res-rate" id="rate-metal">+0.8/s</span>
         </div>
-        <div class="res-item">
+        <div class="res-item" id="pop-card">
           <span class="res-label">Population</span>
           <span class="res-val" id="res-pop">200</span>
           <span class="res-rate" id="rate-pop">+1.0/s</span>
@@ -174,7 +175,7 @@
       <!-- LEFT COLUMN: KINGDOM TENDING, DECREES & BUILDINGS -->
       <section class="card">
         <h3>1. Kingdom Administration</h3>
-        <p class="hint">Keep Wheat positive to feed your growing population and avoid stagnation.</p>
+        <p class="hint">Larger populations consume more Wheat and require higher reserves to avoid stalling or famine.</p>
 
         <div class="action-row">
           <button class="btn small" onclick="manualGather('wheat')">Harvest Wheat (+14)</button>
@@ -230,7 +231,8 @@
 
         <div class="boss-box" id="boss-box">
           <h4 id="boss-title">Endgame Boss: The Qin War Machine (Era IV)</h4>
-          <p id="boss-desc">Required Recommended Combat Power: <strong>1,200</strong></p>
+          <p id="boss-desc">Required Recommended Combat Power: <strong>10,000</strong></p>
+          <p class="hint" id="boss-deadline">Rival Invasion Force Arrives at 10:00 (02:30 after Era IV opens)</p>
           <button class="btn small danger" id="boss-btn" onclick="fightEndgameBoss()" disabled>
             Unlocks in Era IV
           </button>
