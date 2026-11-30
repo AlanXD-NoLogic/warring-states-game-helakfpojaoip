@@ -25,70 +25,15 @@ const CONFIG = {
 };
 
 // ============================================================
-// MAP TERRITORIES & PLAYABLE STATES
+// ALL 7 WARRING STATES (PLAYABLE CARDS)
 // ============================================================
-const TERRITORIES = {
-  qin: {
-    territoryName: "Guanzhong & Western Basin",
-    stateLabel: "Qin (秦)",
-    playable: true,
-    bonus: "+25% Wheat production",
-    description: "Western frontier stronghold backed by mountains and fertile river valleys, positioned for rapid agricultural and military mobilization.",
-    endgameStatement: "Endgame Objective: Survive to Era IV and defeat the Six-State Coalition before they march on you at 10:00."
-  },
-  chu: {
-    territoryName: "Jingchu & Yangtze Basin",
-    stateLabel: "Chu (楚)",
-    playable: true,
-    bonus: "+30% Population growth rate",
-    description: "Expansive southern realm rich in forests, rivers, and distinct southern ritual traditions across the middle and lower Yangtze.",
-    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00."
-  },
-  qi: {
-    territoryName: "Shandong Peninsula & Lower Yellow",
-    stateLabel: "Qi (齊)",
-    playable: true,
-    bonus: "+25% Wood & Metal output",
-    description: "Prosperous eastern coastal state famed for salt, maritime trade, craftsmanship, and scholarly debate.",
-    endgameStatement: "Endgame Objective: Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00."
-  },
-  zhao: {
-    territoryName: "Northern Plains & Dai",
-    stateLabel: "Zhao (趙)",
-    playable: false,
-    bonus: "Work in Progress",
-    description: "Northern state bordering steppe peoples, known for frontier cavalry reforms and rugged terrain. Work in progress — not yet playable.",
-    endgameStatement: ""
-  },
-  wei: {
-    territoryName: "Central Plain & Anyi",
-    stateLabel: "Wei (魏)",
-    playable: false,
-    bonus: "Work in Progress",
-    description: "Early Warring States powerhouse at the heart of the Central Plain that pioneered state reforms before facing multi-front pressure. Work in progress — not yet playable.",
-    endgameStatement: ""
-  },
-  han: {
-    territoryName: "Upper Yellow & Yique",
-    stateLabel: "Han (韓)",
-    playable: false,
-    bonus: "Work in Progress",
-    description: "Compact central state controlling key mountain passes and noted for weapons production. Work in progress — not yet playable.",
-    endgameStatement: ""
-  },
-  yan: {
-    territoryName: "Northeastern Frontier (Ji)",
-    stateLabel: "Yan (燕)",
-    playable: false,
-    bonus: "Work in Progress",
-    description: "Far northeastern state stretching toward the Liao basin with long northern borders. Work in progress — not yet playable.",
-    endgameStatement: ""
-  }
-};
-
 const STATES = {
   qin: {
     name: "Qin (秦)",
+    regionTag: "Western Frontier",
+    bonusSummary: "+25% Wheat output",
+    description: "Western frontier stronghold backed by mountains and fertile river valleys, positioned for rapid agricultural and military mobilization.",
+    endgameStatement: "Survive to Era IV and defeat the Six-State Coalition before they march on you at 10:00.",
     era2Philosophy: "Legalism (Shang Yang Reforms)",
     wheatMult: 1.25,
     woodMult: 1.0,
@@ -104,6 +49,10 @@ const STATES = {
   },
   chu: {
     name: "Chu (楚)",
+    regionTag: "Yangtze & South",
+    bonusSummary: "+30% Population growth",
+    description: "Expansive southern realm rich in forests, rivers, and distinct southern ritual traditions across the middle and lower Yangtze.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
     era2Philosophy: "Daoism & Southern Ritual Traditions",
     wheatMult: 1.0,
     woodMult: 1.0,
@@ -119,6 +68,10 @@ const STATES = {
   },
   qi: {
     name: "Qi (齊)",
+    regionTag: "Eastern Coast & Jixia",
+    bonusSummary: "+25% Wood & Metal output",
+    description: "Prosperous eastern coastal state famed for salt, maritime trade, craftsmanship, and scholarly debate.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
     era2Philosophy: "Confucianism & Jixia Academy",
     wheatMult: 1.0,
     woodMult: 1.25,
@@ -130,6 +83,82 @@ const STATES = {
       quote: "“If Your Majesty practices humane government toward the people, they will love their superiors and die for their leaders.”",
       citation: "Mencius, Mencius, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey, 2nd ed. (New York: Free Press, 1993), 24.",
       effect: (s) => { s.woodMult += 0.3; s.metalMult += 0.3; }
+    }
+  },
+  zhao: {
+    name: "Zhao (趙)",
+    regionTag: "Northern Plains & Cavalry",
+    bonusSummary: "+20% Population & +15% Metal output",
+    description: "Northern state bordering steppe peoples, renowned for frontier cavalry reforms and rugged northern defense.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
+    era2Philosophy: "Frontier Cavalry & Wuling Reforms",
+    wheatMult: 1.0,
+    woodMult: 1.0,
+    metalMult: 1.15,
+    popMult: 1.2,
+    era2Event: {
+      title: "King Wuling's Cavalry & Border Reforms",
+      body: "Zhao adopts mounted archer tactics and mobile frontier garrisons along its northern marches (+20% Population growth & +20% Metal output).",
+      quote: "“A man who adheres to old customs is not fit to lead the multitude; one who follows ancient laws cannot discuss changing times.”",
+      citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Zhao, trans. Burton Watson.",
+      effect: (s) => { s.popMult += 0.2; s.metalMult += 0.2; }
+    }
+  },
+  wei: {
+    name: "Wei (魏)",
+    regionTag: "Central Plain & Li Kui",
+    bonusSummary: "+20% Wheat & +15% Wood output",
+    description: "Early Warring States powerhouse at the heart of the Central Plain that pioneered state reforms before facing multi-front pressure.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
+    era2Philosophy: "Legalist Codification (Li Kui)",
+    wheatMult: 1.2,
+    woodMult: 1.15,
+    metalMult: 1.0,
+    popMult: 1.0,
+    era2Event: {
+      title: "Li Kui's Canon of Laws & Agricultural Push",
+      body: "Wei codifies law and intensifies intensive farming across the Central Plain to maximize grain yields (+20% Wheat & +15% Population growth).",
+      quote: "“If the land is not fully cultivated, the state will suffer poverty; if soldiers are not trained, it will face danger.”",
+      citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
+      effect: (s) => { s.wheatMult += 0.2; s.popMult += 0.15; }
+    }
+  },
+  han: {
+    name: "Han (韓)",
+    regionTag: "Mountain Passes & Metallurgy",
+    bonusSummary: "+25% Metal output",
+    description: "Compact central state controlling key mountain passes and famed for sharp blades and weapons production.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
+    era2Philosophy: "Statecraft & Administrative Law (Shen Buhai)",
+    wheatMult: 1.0,
+    woodMult: 1.0,
+    metalMult: 1.25,
+    popMult: 1.05,
+    era2Event: {
+      title: "Shen Buhai's Bureaucratic Oversight",
+      body: "Han tightens administrative accountability and weapons inspection across its central foundries (+25% Metal output & +10% Wood output).",
+      quote: "“The ruler holds authority and method; ministers are judged strictly by their assigned duties.”",
+      citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
+      effect: (s) => { s.metalMult += 0.25; s.woodMult += 0.1; }
+    }
+  },
+  yan: {
+    name: "Yan (燕)",
+    regionTag: "Northeastern Marches",
+    bonusSummary: "+25% Wood & +15% Population growth",
+    description: "Far northeastern state stretching toward the Liao basin with dense forests and long northern borders.",
+    endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
+    era2Philosophy: "Northern Border Consolidation",
+    wheatMult: 1.05,
+    woodMult: 1.25,
+    metalMult: 1.0,
+    popMult: 1.15,
+    era2Event: {
+      title: "Fortifying the Northeastern Frontier",
+      body: "Yan timber works and frontier settlements expand along the northern hills and river valleys (+20% Wood & +20% Wheat output).",
+      quote: "“Secure the outer marches first, and the inner hearth will remain unshaken.”",
+      citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Yan, trans. Burton Watson.",
+      effect: (s) => { s.woodMult += 0.2; s.wheatMult += 0.2; }
     }
   }
 };
@@ -150,51 +179,51 @@ const BIBLIOGRAPHY = [
 ];
 
 // ============================================================
-// SCREEN NAVIGATION & MAP HOVER / SELECTION
+// SCREEN NAVIGATION & STATE SELECTION CARDS
 // ============================================================
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(sc => sc.classList.remove("active"));
   document.getElementById(screenId).classList.add("active");
 }
 
-function openMapScreen() {
-  showScreen("map-screen");
+function renderStateCards() {
+  const grid = document.getElementById("state-cards-grid");
+  grid.innerHTML = "";
+
+  Object.entries(STATES).forEach(([key, st]) => {
+    const card = document.createElement("article");
+    card.className = "state-card";
+    card.innerHTML = `
+      <div>
+        <span class="badge">${st.regionTag}</span>
+        <h3>${st.name}</h3>
+        <p class="state-bonus">Starting Bonus: ${st.bonusSummary}</p>
+        <p class="state-desc">${st.description}</p>
+      </div>
+      <button class="btn primary" onclick="selectPlayableState('${key}')">Rule ${st.name}</button>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function openStateSelectScreen() {
+  renderStateCards();
+  showScreen("select-screen");
 }
 
 function backToTitle() {
   showScreen("start-screen");
 }
 
-function inspectTerritory(key) {
-  const t = TERRITORIES[key];
-  if (!t) return;
-
-  document.getElementById("insp-status").textContent = t.playable ? "Playable State" : "Work in Progress";
-  document.getElementById("insp-title").textContent = t.territoryName;
-  document.getElementById("insp-state").innerHTML = `<strong>State:</strong> ${t.stateLabel}`;
-  document.getElementById("insp-bonus").innerHTML = `<strong>State Bonus:</strong> ${t.bonus}`;
-  document.getElementById("insp-desc").textContent = t.description;
-}
-
-function clickWipTerritory(key) {
-  inspectTerritory(key);
-  const t = TERRITORIES[key];
-  showModal(
-    "Work in Progress",
-    `${t.stateLabel} — Work in Progress`,
-    `${t.description} Playable states right now are Qin, Chu, and Qi.`
-  );
-}
-
 function selectPlayableState(stateKey) {
-  const t = TERRITORIES[stateKey];
-  if (!t || !t.playable) return;
+  const st = STATES[stateKey];
+  if (!st) return;
 
   startGame(stateKey);
   showModal(
-    "State Selected",
-    `You Rule ${t.stateLabel}`,
-    `${t.description} ${t.endgameStatement}`
+    "Kingdom Selected",
+    `You Rule ${st.name}`,
+    `${st.description} ${st.endgameStatement}`
   );
 }
 
@@ -524,4 +553,353 @@ function triggerRandomEvent() {
         `${rivalName} Raids Your Frontier`,
         `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff}). You lost ${popLoss} Population.`,
         "“Know the enemy and know yourself; in a hundred battles you will never be in peril.”",
-        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press,
+        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
+      );
+    }
+  }
+}
+
+// ============================================================
+// MANUAL TASKS, UPGRADES & OFFENSIVE RAIDS
+// ============================================================
+function manualGather(type) {
+  if (!game || game.paused || game.gameOver) return;
+  if (type === "wheat") game.wheat += 14 * game.wheatMult;
+  if (type === "wood") game.wood += 12 * game.woodMult;
+  if (type === "metal") game.metal += 8 * game.metalMult;
+  renderAll();
+}
+
+function getUpgradeCost(b) {
+  const mult = Math.pow(CONFIG.upgradeCostGrowth, b.count - 1);
+  return {
+    woodCost: Math.floor(b.baseWood * mult),
+    metalCost: Math.floor(b.baseMetal * mult)
+  };
+}
+
+function buyUpgrade(index) {
+  if (!game || game.paused || game.gameOver) return;
+  const b = game.buildings[index];
+  const { woodCost, metalCost } = getUpgradeCost(b);
+
+  if (game.wood >= woodCost && game.metal >= metalCost) {
+    game.wood -= woodCost;
+    game.metal -= metalCost;
+    b.count += 1;
+    logEvent(`Constructed ${b.name} (Lv. ${b.count}).`);
+    renderAll();
+  }
+}
+
+function selectFormation(form) {
+  if (!game) return;
+  game.formation = form;
+  document.querySelectorAll(".formation-btn").forEach(btn => {
+    btn.classList.toggle("selected", btn.dataset.form === form);
+  });
+}
+
+function formatForm(f) {
+  if (f === "chariot") return "Chariot Charge";
+  if (f === "crossbow") return "Crossbow Volley";
+  return "Pike Phalanx";
+}
+
+function resolveRPSBattle(playerPower, playerForm, enemyPower, enemyForm) {
+  let mult = 1.0;
+  if (
+    (playerForm === "chariot" && enemyForm === "crossbow") ||
+    (playerForm === "crossbow" && enemyForm === "pike") ||
+    (playerForm === "pike" && enemyForm === "chariot")
+  ) {
+    mult = 1.5;
+  } else if (playerForm !== enemyForm) {
+    mult = 0.75;
+  }
+  const playerEff = Math.floor(playerPower * mult);
+  return { won: playerEff >= enemyPower, playerEff, mult };
+}
+
+function getRaidRewardPreview() {
+  const lootScale = getLootScale();
+  return {
+    wheat: Math.floor((95 + game.era * 45) * lootScale),
+    wood: Math.floor((75 + game.era * 30) * lootScale),
+    metal: Math.floor((45 + game.era * 22) * lootScale)
+  };
+}
+
+function launchRaid() {
+  if (!game || game.paused || game.gameOver) return;
+  const scale = getTimeDevastationScale();
+  const enemyPower = Math.floor(90 + game.era * 115 + game.raidsWon * 30);
+  const forms = ["chariot", "crossbow", "pike"];
+  const enemyForm = forms[Math.floor(Math.random() * forms.length)];
+  const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
+
+  if (result.won) {
+    const reward = getRaidRewardPreview();
+    game.raidsWon += 1;
+    game.wheat += reward.wheat;
+    game.wood += reward.wood;
+    game.metal += reward.metal;
+    logEvent(`Raid Victory! Looted +${reward.wheat} Wheat, +${reward.wood} Wood, +${reward.metal} Metal.`);
+  } else {
+    const popPct = Math.min(0.14, 0.03 * scale);
+    const popLoss = Math.floor(game.pop * popPct);
+    const wheatLoss = Math.min(game.wheat, Math.floor(15 * scale));
+    const metalLoss = Math.min(game.metal, Math.floor(10 * scale));
+    game.pop = Math.max(60, game.pop - popLoss);
+    game.wheat -= wheatLoss;
+    game.metal -= metalLoss;
+    logEvent(`Raid Failed! Enemy ${formatForm(enemyForm)} (${enemyPower}) beat ${formatForm(game.formation)} (${result.playerEff}). Lost ${popLoss} Pop, ${wheatLoss} Wheat, ${metalLoss} Metal.`);
+  }
+  renderAll();
+}
+
+function fightEndgameBoss(forcedByTimer = false) {
+  if (!game || game.gameOver) return;
+  if (!forcedByTimer && game.era < 4) return;
+
+  const bossName = game.stateKey === "qin" ? "The Six-State Coalition" : "The Qin Hegemon";
+  const bossPower = game.stateKey === "qin" ? CONFIG.coalitionBossCombatPower : CONFIG.qinBossCombatPower;
+  const forms = ["chariot", "crossbow", "pike"];
+  const bossForm = forms[Math.floor(Math.random() * forms.length)];
+  const result = resolveRPSBattle(getCombatPower(), game.formation, bossPower, bossForm);
+
+  game.gameOver = true;
+  clearInterval(loopId);
+
+  const triggerIntro = forcedByTimer
+    ? `At 10:00, ${bossName} launched a full-scale invasion of your borders! `
+    : "";
+
+  if (result.won) {
+    const altHistoryNote = game.stateKey === "qin"
+      ? "Just as in 221 BCE, Qin unifies All Under Heaven and establishes the first imperial dynasty!"
+      : `Alternate History Unlocked! Instead of falling to Qin in 221 BCE, ${game.stateName} shatters the Qin war machine and unifies China under its own banner!`;
+
+    showModal(
+      "VICTORY — CHINA UNIFIED!",
+      `${game.stateName} Defeats ${bossName}`,
+      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) overwhelmed ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). ${altHistoryNote}`,
+      "“Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.”",
+      "Sima Qian, Records of the Grand Historian (Shiji), Basic Annals of Qin Shi Huang."
+    );
+  } else {
+    showModal(
+      "DEFEAT — ABSORBED INTO THE EMPIRE",
+      `${bossName} Overwhelms ${game.stateName}`,
+      `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). Build more Population and try a stronger formation counter next time!`,
+      "“When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.”",
+      "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017)."
+    );
+  }
+}
+
+// ============================================================
+// UI RENDERING, TIMELINE & MODALS
+// ============================================================
+function formatSeconds(sec) {
+  const s = Math.max(0, Math.floor(sec));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return `${m}:${r}`;
+}
+
+function renderTimeline() {
+  const list = document.getElementById("timeline-list");
+  list.innerHTML = "";
+
+  ERAS.forEach((er) => {
+    const div = document.createElement("div");
+    let cls = "timeline-step";
+    let status = "Upcoming";
+    if (er.num < game.era) {
+      cls += " done";
+      status = "Completed";
+    } else if (er.num === game.era) {
+      cls += " current";
+      status = "Active Now";
+    }
+
+    div.className = cls;
+    div.innerHTML = `
+      <strong>${er.name}</strong>
+      <span class="badge">${status}</span>
+      <p class="hint" style="margin: 4px 0 0;">${er.milestone}</p>
+    `;
+    list.appendChild(div);
+  });
+
+  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
+  if (game.era < 4) {
+    const nextEraTime = game.era * CONFIG.eraDurationSeconds;
+    document.getElementById("next-era-countdown").textContent =
+      `Next Era in: ${formatSeconds(nextEraTime - game.elapsedSeconds)} | Rival Invasion at 10:00 (${formatSeconds(timeToInvasion)})`;
+  } else {
+    document.getElementById("next-era-countdown").textContent =
+      `FINAL INVASION IN: ${formatSeconds(timeToInvasion)} — Attack first or hold the line!`;
+  }
+}
+
+function renderAll() {
+  if (!game) return;
+  const rates = getRates();
+
+  document.getElementById("hud-state").textContent = `State: ${game.stateName}`;
+  document.getElementById("hud-philosophy").textContent = `Philosophy: ${game.philosophy}`;
+  document.getElementById("hud-era").textContent = ERAS[game.era - 1].name;
+  document.getElementById("hud-timer").textContent = `Time: ${formatSeconds(game.elapsedSeconds)}`;
+
+  const buffBadge = document.getElementById("hud-buff");
+  if (game.decreeTimer > 0) {
+    buffBadge.classList.remove("hidden");
+    buffBadge.textContent = `Decree: ${game.decreeTimer}s`;
+    document.getElementById("buff-status").textContent = `+15% Decree Active`;
+  } else {
+    buffBadge.classList.add("hidden");
+    document.getElementById("buff-status").textContent = `Frontier +${game.frontierBonus}`;
+  }
+
+  document.getElementById("res-wheat").textContent = Math.floor(game.wheat);
+  document.getElementById("res-wood").textContent = Math.floor(game.wood);
+  document.getElementById("res-metal").textContent = Math.floor(game.metal);
+  document.getElementById("res-pop").textContent = Math.floor(game.pop);
+  document.getElementById("res-power").textContent = getCombatPower().toLocaleString();
+
+  // Wheat & Population threshold visual feedback
+  const wheatCard = document.getElementById("wheat-card");
+  const popCard = document.getElementById("pop-card");
+  wheatCard.classList.remove("warning", "danger");
+  popCard.classList.remove("warning", "danger");
+
+  const wSign = rates.netWheatRate >= 0 ? "+" : "";
+  document.getElementById("rate-wheat").textContent = `${wSign}${rates.netWheatRate.toFixed(1)}/s (upkeep -${rates.wheatUpkeep.toFixed(1)})`;
+  document.getElementById("wheat-thresholds").textContent = `Stall < ${rates.stallThreshold} | Famine < ${rates.famineThreshold}`;
+
+  if (rates.foodState === "famine") {
+    wheatCard.classList.add("danger");
+    popCard.classList.add("danger");
+    document.getElementById("rate-pop").textContent = `${rates.popRate.toFixed(1)}/s (FAMINE!)`;
+  } else if (rates.foodState === "stalled") {
+    wheatCard.classList.add("warning");
+    popCard.classList.add("warning");
+    document.getElementById("rate-pop").textContent = `0.0/s (Wheat Stalled)`;
+  } else {
+    document.getElementById("rate-pop").textContent = `+${rates.popRate.toFixed(1)}/s`;
+  }
+
+  document.getElementById("rate-wood").textContent = `+${rates.woodRate.toFixed(1)}/s`;
+  document.getElementById("rate-metal").textContent = `+${rates.metalRate.toFixed(1)}/s`;
+
+  const timeToInvasion = Math.max(0, CONFIG.forcedEndgameSeconds - game.elapsedSeconds);
+  const attackerName = game.stateKey === "qin" ? "Coalition" : "Qin";
+  document.getElementById("boss-deadline").textContent =
+    `${attackerName} invades automatically at 10:00 (in ${formatSeconds(timeToInvasion)})`;
+
+  const decreeBtn = document.getElementById("decree-btn");
+  decreeBtn.disabled = game.decreeCooldown > 0 || game.wheat < 40 || game.wood < 30;
+  decreeBtn.textContent = game.decreeCooldown > 0
+    ? `Decree Cooldown (${game.decreeCooldown}s)`
+    : "Issue Reform Decree (40 Wheat, 30 Wood)";
+
+  const fortifyBtn = document.getElementById("fortify-btn");
+  fortifyBtn.disabled = game.fortifyCooldown > 0 || game.wood < 35 || game.metal < 20;
+  fortifyBtn.textContent = game.fortifyCooldown > 0
+    ? `Fortify Cooldown (${game.fortifyCooldown}s)`
+    : "Fortify & Scout (35 Wood, 20 Metal)";
+
+  const nextEnemyEst = 90 + game.era * 115 + game.raidsWon * 30;
+  const rewardPreview = getRaidRewardPreview();
+  document.getElementById("raid-info").textContent =
+    `Rival ~${nextEnemyEst} | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
+
+  const list = document.getElementById("upgrade-list");
+  list.innerHTML = "";
+  game.buildings.forEach((b, idx) => {
+    const { woodCost, metalCost } = getUpgradeCost(b);
+    const canAfford = game.wood >= woodCost && game.metal >= metalCost;
+
+    const div = document.createElement("div");
+    div.className = "upgrade-item";
+    div.innerHTML = `
+      <div>
+        <strong>${b.name} (Lv. ${b.count})</strong><br/>
+        <span class="hint">+${b.perSec} ${b.label}/s base</span>
+      </div>
+      <button class="btn small" ${canAfford ? "" : "disabled"} onclick="buyUpgrade(${idx})">
+        Build (${woodCost}W, ${metalCost}M)
+      </button>
+    `;
+    list.appendChild(div);
+  });
+
+  renderTimeline();
+}
+
+function logEvent(msg) {
+  if (!game) return;
+  const log = document.getElementById("event-log");
+  const p = document.createElement("p");
+  p.textContent = `[Era ${game.era}] ${msg}`;
+  log.prepend(p);
+}
+
+function showModal(tag, title, body, quote = "", citation = "") {
+  if (game) game.paused = true;
+  document.getElementById("modal-tag").textContent = tag;
+  document.getElementById("modal-title").textContent = title;
+  const bodyEl = document.getElementById("modal-body");
+  bodyEl.textContent = body;
+  bodyEl.style.whiteSpace = "pre-line";
+
+  const sourceBox = document.getElementById("modal-source-box");
+  if (quote || citation) {
+    sourceBox.classList.remove("hidden");
+    document.getElementById("modal-source-quote").textContent = quote;
+    document.getElementById("modal-source-citation").textContent = citation;
+  } else {
+    sourceBox.classList.add("hidden");
+  }
+
+  const actions = document.getElementById("modal-actions");
+  if (game && game.gameOver) {
+    actions.innerHTML = `<button class="btn primary" onclick="location.reload()">Play Again</button>`;
+  } else {
+    actions.innerHTML = `<button class="btn primary" onclick="closeModal()">Continue</button>`;
+  }
+
+  document.getElementById("modal-overlay").classList.remove("hidden");
+}
+
+function closeModal() {
+  document.getElementById("modal-overlay").classList.add("hidden");
+  if (game && !game.gameOver) {
+    game.paused = false;
+    document.getElementById("pause-btn").textContent = "Pause";
+  }
+}
+
+function togglePause() {
+  if (!game || game.gameOver) return;
+  game.paused = !game.paused;
+  document.getElementById("pause-btn").textContent = game.paused ? "Resume" : "Pause";
+}
+
+function openBibliography() {
+  showModal(
+    "Academic Documentation",
+    "Primary Sources & Reference Bibliography (Chicago Style)",
+    BIBLIOGRAPHY.join("\n\n")
+  );
+}
+
+function openHowToPlay() {
+  showModal(
+    "Controls & Rules",
+    "How to Play",
+    "1. Click Play to choose from all seven Warring States cards, each with its own starting bonus and Era II reform.\n2. Larger populations consume more Wheat. If Wheat drops below 25% of your Population, growth stalls; below 8%, famine reduces Population.\n3. Use Reform Decrees and Frontier Fortifications alongside upgrades and raids—raid loot scales up over time.\n4. Era IV opens at 7:30—strike first or defend against the automatic 10:00 final invasion."
+  );
+}
