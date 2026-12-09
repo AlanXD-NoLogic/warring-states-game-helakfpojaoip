@@ -25,8 +25,8 @@ const CONFIG = {
   decreeDurationSeconds: 25,      // Reform decree active window
   decreeCooldownSeconds: 55,      // Cooldown between decrees
   fortifyCooldownSeconds: 45,     // Cooldown between frontier fortifications
-  qinBossCombatPower: 10000,      // Endgame Boss Combat Power (Qin)
-  coalitionBossCombatPower: 9000  // Endgame Boss Combat Power (Six-State Coalition)
+  qinBossCombatPower: 8000,      // Endgame Boss Combat Power (Qin)
+  coalitionBossCombatPower: 7000  // Endgame Boss Combat Power (Six-State Coalition)
 };
 
 // ============================================================
