@@ -15,6 +15,8 @@ const CONFIG = {
   minPopBase: 120,                // Minimum viable population in Era I
   minPopPerEra: 140,              // Extra required population floor per era advance
   minPopPerMinute: 25,            // Gradual floor increase as time advances
+  raidBasePower: 300,             // Starting combat power for manual "Raid" button
+  raidWinPowerStep: 100,          // Manual raid combat power increase per raid won
   lootScalePerMinute: 0.18,       // Loot growth per minute elapsed
   lootScalePerEra: 0.20,          // Loot bonus per era
   lootScalePerRaidWin: 0.045,     // Bonus per raid won
@@ -35,6 +37,7 @@ const STATES = {
     name: "Qin (秦)",
     regionTag: "Guanzhong ('Within the Passes')",
     geoZone: "guanzhong",
+    neighbors: ["Chu", "Wei", "Han", "Zhao"],
     defenseMult: 1.20,
     bonusSummary: "+25% Wheat output & +20% Border Defense (Hangu Pass)",
     description: "Shielded behind Hangu Pass and the Xiao Mountains in the fertile Wei River valley, able to strike eastward into the Central Plain while defending narrow mountain defiles.",
@@ -45,10 +48,10 @@ const STATES = {
     metalMult: 1.0,
     popMult: 1.0,
     era2Event: {
-      title: "Shang Yang's Legalist Reforms (359–356 BCE)",
-      body: "Duke Xiao appoints Shang Yang to tie rank and reward to grain output and battlefield service, building Qin's total-war base (+25% Wheat & Population growth).",
-      quote: "'If the people are engaged in agriculture and warfare, the state will become rich and strong.'",
-      citation: "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017), chap. 3.",
+      title: "Shang Yang's Legalist Reforms (359 and 350 BCE)",
+      body: "Duke Xiao of Qin backs Shang Yang, who ties rank and reward to farming and battlefield service (+25% Wheat & Population growth).",
+      quote: "'What makes a state prosper is agriculture and war.'",
+      citation: "The Book of Lord Shang (Shang jun shu), ch. 3, \"Agriculture and Warfare.\"",
       effect: (s) => { s.wheatMult += 0.25; s.popMult += 0.25; }
     }
   },
@@ -56,20 +59,21 @@ const STATES = {
     name: "Chu (楚)",
     regionTag: "Yangtze & Huai River Basins",
     geoZone: "yangtze",
+    neighbors: ["Qin", "Han", "Wei", "Qi"],
     defenseMult: 1.0,
     bonusSummary: "+30% Population growth",
     description: "Vast southern kingdom spanning the wetlands, lakes, and dense forests of the Yangtze and Huai valleys—rich in manpower and timber, yet challenged by southern floods.",
     endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
-    era2Philosophy: "Daoism & Chu Ritual Tradition",
+    era2Philosophy: "Wu Qi's Legal & Military Reforms",
     wheatMult: 1.0,
     woodMult: 1.0,
     metalMult: 1.0,
     popMult: 1.3,
     era2Event: {
-      title: "Wu Qi's Reforms & Southern Daoist Thought",
-      body: "Across the Yangtze basin, Chu trims excess noble stipends to fund frontier garrisons while southern thinkers emphasize natural balance (+30% Wheat & Wood output).",
-      quote: "'The highest good is like water. Water gives benefit to the ten thousand things and does not contend.'",
-      citation: "Laozi, Daodejing, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey, 2nd ed. (New York: Free Press, 1993), 28.",
+      title: "Wu Qi's Reforms in Chu (c. 389–381 BCE)",
+      body: "King Dao of Chu appoints Wu Qi, who tightens the law, cuts unneeded offices and distant royal stipends, and spends the savings on soldiers (+30% Wheat & Wood output).",
+      quote: "'He clarified the laws, enforced orders, and cut offices that were not needed.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 65, \"Biographies of Sunzi and Wu Qi.\"",
       effect: (s) => { s.wheatMult += 0.3; s.woodMult += 0.3; }
     }
   },
@@ -77,20 +81,21 @@ const STATES = {
     name: "Qi (齊)",
     regionTag: "Shandong Peninsula & Lower Yellow River",
     geoZone: "yellow_river",
+    neighbors: ["Chu", "Wei", "Zhao", "Yan"],
     defenseMult: 1.05,
     bonusSummary: "+25% Wood & Metal output",
     description: "Wealthy eastern coastal realm anchored between Mount Tai and the Bohai Sea, prospering from salt, iron, and lower Yellow River plains.",
     endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
-    era2Philosophy: "Confucianism & Jixia Academy",
+    era2Philosophy: "Jixia Academy Scholarship",
     wheatMult: 1.0,
     woodMult: 1.25,
     metalMult: 1.25,
     popMult: 1.0,
     era2Event: {
-      title: "Founding of the Jixia Academy (c. 360s BCE)",
-      body: "King Xuan of Qi sponsors scholars at the Jixia Gate in Linzi, making Qi a major center of philosophical debate and statecraft (+30% Metal & Wood output).",
-      quote: "'If Your Majesty practices humane government toward the people, they will love their superiors and die for their leaders.'",
-      citation: "Mencius, Mencius, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey, 2nd ed. (New York: Free Press, 1993), 24.",
+      title: "Beginnings of the Jixia Academy (4th century BCE)",
+      body: "Qi gathers scholars near the Ji Gate of Linzi. One tradition credits Duke Huan (r. 374–357 BCE); the academy later flourished under King Xuan, when thinkers such as Mencius visited Qi (+30% Metal & Wood output).",
+      quote: "'Duke Huan of Qi set up the Jixia lodge and invited worthy men to it.'",
+      citation: "Xu Gan, Zhonglun (Balanced Discourses), \"Wang guo.\"",
       effect: (s) => { s.woodMult += 0.3; s.metalMult += 0.3; }
     }
   },
@@ -98,20 +103,21 @@ const STATES = {
     name: "Zhao (趙)",
     regionTag: "Northern Steppe Frontier & Taihang",
     geoZone: "northern_steppe",
+    neighbors: ["Qin", "Wei", "Qi", "Yan"],
     defenseMult: 1.05,
     bonusSummary: "+20% Population & +15% Metal output",
     description: "Successor state of Jin straddling the Taihang Mountains and the northern steppe border, shaped by heavy cavalry and hard-fought northern campaigns.",
     endgameStatement: "Build your forces through Era IV and defeat the Qin Hegemon before Qin invades at 10:00.",
-    era2Philosophy: "Hu Attire & Mounted Archery (King Wuling)",
+    era2Philosophy: "Consolidation at Handan",
     wheatMult: 1.0,
     woodMult: 1.0,
     metalMult: 1.15,
     popMult: 1.2,
     era2Event: {
-      title: "King Wuling Adopts Steppe Cavalry (307 BCE)",
-      body: "King Wuling of Zhao adopts nomadic riding attire and mounted archery to strengthen northern border defense (+20% Pop & Metal).",
-      quote: "'A man who adheres to old customs is not fit to lead the multitude; one who follows ancient laws cannot discuss changing times.'",
-      citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Zhao, trans. Burton Watson (New York: Columbia University Press, 1993).",
+      title: "Zhao Makes Handan Its Capital (386 BCE)",
+      body: "Marquis Jing moves Zhao's capital to Handan, which grows into one of the great cities of the age (+20% Pop & Metal).",
+      quote: "'Zhao first made its capital at Handan.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 43, \"Hereditary House of Zhao.\"",
       effect: (s) => { s.popMult += 0.2; s.metalMult += 0.2; }
     }
   },
@@ -119,6 +125,7 @@ const STATES = {
     name: "Wei (魏)",
     regionTag: "Central Plain & Yellow River Bend",
     geoZone: "yellow_river",
+    neighbors: ["Qin", "Han", "Zhao", "Qi", "Chu"],
     defenseMult: 0.95,
     bonusSummary: "+20% Wheat & +15% Wood output",
     description: "Early Warring States powerhouse in the Yellow River heartland—pioneering legal and agricultural reforms, yet exposed on multiple fronts.",
@@ -129,10 +136,10 @@ const STATES = {
     metalMult: 1.0,
     popMult: 1.0,
     era2Event: {
-      title: "Li Kui's Book of Law & Intensive Farming",
-      body: "Under Marquis Wen of Wei, Li Kui codifies law and pushes intensive farming across the Central Plain to sustain Wei's armies (+20% Wheat & +15% Pop).",
-      quote: "'If the land is not fully cultivated, the state will suffer poverty; if soldiers are not trained, it will face danger.'",
-      citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
+      title: "Li Kui's Farm and Law Reforms (c. 400 BCE)",
+      body: "Under Marquis Wen of Wei, Li Kui promotes intensive farming and grain-price stabilization. Later tradition also credits him with a law code (+20% Wheat & +15% Pop).",
+      quote: "'Li Kui devised for Marquis Wen of Wei a program to use the land's full strength.'",
+      citation: "Ban Gu, Han shu (Book of Han), ch. 24A, \"Treatise on Food and Money.\"",
       effect: (s) => { s.wheatMult += 0.2; s.popMult += 0.15; }
     }
   },
@@ -140,6 +147,7 @@ const STATES = {
     name: "Han (韓)",
     regionTag: "Song Mountains & Yique Pass",
     geoZone: "yellow_river",
+    neighbors: ["Qin", "Wei", "Chu"],
     defenseMult: 1.0,
     bonusSummary: "+25% Metal output",
     description: "Compact state guarding strategic passes between Qin and the Central Plain, known for ironwork and weapons production.",
@@ -150,10 +158,10 @@ const STATES = {
     metalMult: 1.25,
     popMult: 1.05,
     era2Event: {
-      title: "Shen Buhai's Administrative Methods (Shu)",
-      body: "Marquis Zhao of Han appoints Shen Buhai to tighten administrative oversight and foundry output (+25% Metal, +10% Wood).",
-      quote: "'The ruler holds authority and method; ministers are judged strictly by their assigned duties.'",
-      citation: "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003).",
+      title: "Shen Buhai Becomes Chancellor (c. 355 BCE)",
+      body: "Marquis Zhao of Han appoints Shen Buhai, who stresses the ruler's methods for checking officials' performance (+25% Metal, +10% Wood).",
+      quote: "'Shen Buhai served as chancellor of Han... the state was well governed.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 45, \"Hereditary House of Han.\"",
       effect: (s) => { s.metalMult += 0.25; s.woodMult += 0.1; }
     }
   },
@@ -161,6 +169,7 @@ const STATES = {
     name: "Yan (燕)",
     regionTag: "Northeastern Yanshan & Liaodong",
     geoZone: "northern_steppe",
+    neighbors: ["Zhao", "Qi"],
     defenseMult: 1.05,
     bonusSummary: "+25% Wood & +15% Population growth",
     description: "Far northeastern kingdom sheltered behind the Yan Mountains and bordering northern steppe peoples.",
@@ -171,33 +180,100 @@ const STATES = {
     metalMult: 1.0,
     popMult: 1.15,
     era2Event: {
-      title: "General Qin Kai & Northeastern Walls",
-      body: "Yan fortifies northern marches and expands timber and farming settlements along the frontier (+20% Wood & +20% Wheat).",
-      quote: "'Secure the outer marches first, and the inner hearth will remain unshaken.'",
-      citation: "Sima Qian, Records of the Grand Historian (Shiji), House of Yan, trans. Burton Watson (New York: Columbia University Press, 1993).",
+      title: "Duke Wen Rules Yan (361–333 BCE)",
+      body: "Duke Wen governs a northeastern state bordering steppe peoples, and receives the diplomat Su Qin late in his reign (+20% Wood & +20% Wheat).",
+      quote: "'Yan has Chaoxian and Liaodong to its east, and the Linhu and Loufan to its north.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 69, \"Biography of Su Qin.\"",
       effect: (s) => { s.woodMult += 0.2; s.wheatMult += 0.2; }
     }
   }
 };
 
+const STATE_HISTORY = {
+  qin: [
+    { at: 375, id: "yique", title: "Battle of Yique (293 BCE)",
+      body: "Bai Qi crushes the allied armies of Han and Wei at Yique, opening the road east.",
+      quote: "'Bai Qi attacked Han and Wei at Yique and took 240,000 heads.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"" },
+    { at: 505, id: "canal", title: "The Zhengguo Canal (begun 246 BCE)",
+      body: "The engineer Zheng Guo, sent by Han to drain Qin's resources, builds a canal that instead makes Guanzhong far more productive.",
+      quote: "'Guanzhong became fertile land with no bad years, and Qin grew rich and strong.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 29, \"Treatise on Rivers and Canals.\"" }
+  ],
+  chu: [
+    { at: 340, id: "yue", title: "Chu Defeats Yue (c. 306 BCE)",
+      body: "Chu overwhelms the southeastern state of Yue and takes much of its territory. The exact date is debated.",
+      quote: "'King Wei of Chu raised troops, attacked Yue, and heavily defeated it.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 41, \"Hereditary House of King Goujian of Yue.\"" },
+    { at: 565, id: "lixin", title: "Chu Routs Li Xin (225 BCE)",
+      body: "General Xiang Yan's forces defeat a Qin invasion led by Li Xin. Qin returns under Wang Jian and conquers Chu by 223 BCE.",
+      quote: "'The men of Chu... heavily defeated the army of Li Xin.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"" }
+  ],
+  qi: [
+    { at: 385, id: "yueyi", title: "Yue Yi Invades Qi (284 BCE)",
+      body: "The Yan general Yue Yi leads an allied attack that takes Linzi and more than seventy Qi cities. Only Ju and Jimo hold out.",
+      quote: "'He took more than seventy cities of Qi.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 80, \"Biography of Yue Yi.\"" },
+    { at: 395, id: "tiandan", title: "Tian Dan's Fire Oxen (279 BCE)",
+      body: "Defending Jimo, Tian Dan sends oxen with burning reeds on their tails into the Yan camp at night, then recovers Qi's lost cities.",
+      quote: "'More than seventy cities of Qi became Qi's again.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 82, \"Biography of Tian Dan.\"" }
+  ],
+  zhao: [
+    { at: 335, id: "hufu", title: "King Wuling Adopts Hu Dress and Mounted Archery (307 BCE)",
+      body: "Over court objections, King Wuling adopts steppe-style clothing and trains cavalry archers.",
+      quote: "'Following old methods is not enough to rise above the age.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 43, \"Hereditary House of Zhao.\"" },
+    { at: 495, id: "handan", title: "Siege of Handan (259–257 BCE)",
+      body: "After Changping, Qin besieges Zhao's capital. Handan holds until armies from Wei and Chu relieve it.",
+      quote: "'The Lord of Xinling... rescued Zhao.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 77, \"Biography of the Lord of Xinling.\"" }
+  ],
+  wei: [
+    { at: 255, id: "guiling", title: "Battle of Guiling (353 BCE)",
+      body: "While Wei attacks Zhao's capital Handan, Qi strikes at Wei and defeats it at Guiling.",
+      quote: "'Wei took Handan, and Qi defeated Wei at Guiling.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 43, \"Hereditary House of Zhao.\"" },
+    { at: 495, id: "xinling", title: "The Lord of Xinling Rescues Zhao (257 BCE)",
+      body: "The Wei prince Wuji obtains the army tally, takes command of Wei's troops, and helps lift Qin's siege of Handan.",
+      quote: "'The Lord of Xinling... rescued Zhao.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 77, \"Biography of the Lord of Xinling.\"" }
+  ],
+  han: [
+    { at: 430, id: "shangdang", title: "The Shangdang Crisis (262 BCE)",
+      body: "Qin cuts Shangdang off from the rest of Han. Its governor offers it to Zhao instead, leading to the Changping campaign.",
+      quote: "'Better to give Shangdang to Zhao.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"" }
+  ],
+  yan: [
+    { at: 385, id: "yueyi", title: "Yue Yi's Campaign Against Qi (284 BCE)",
+      body: "King Zhao of Yan sends Yue Yi at the head of an allied army, which takes more than seventy Qi cities.",
+      quote: "'He took more than seventy cities of Qi.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 80, \"Biography of Yue Yi.\"" },
+    { at: 555, id: "jingke", title: "Jing Ke's Assassination Attempt (227 BCE)",
+      body: "Crown Prince Dan of Yan sends Jing Ke to kill the king of Qin. A dagger hidden in a rolled map is revealed, but the attempt fails.",
+      quote: "'When the map was fully unrolled, the dagger appeared.'",
+      citation: "Sima Qian, Shiji (Records of the Grand Historian), ch. 86, \"Biographies of the Assassins.\"" }
+  ]
+};
+
 const ERAS = [
   { num: 1, name: "Era I: Partition of Jin (475–403 BCE)", milestone: "403 BCE: Partition of Jin & major-state rivalries." },
   { num: 2, name: "Era II: Age of Reforms (403–338 BCE)", milestone: "State reforms & Battle of Maling (341 BCE)." },
-  { num: 3, name: "Era III: Hezong & Lianheng (338–260 BCE)", milestone: "Alliances, Zhengguo Canal & Fall of Ying (278 BCE)." },
+  { num: 3, name: "Era III: Hezong & Lianheng (338–260 BCE)", milestone: "Alliances, Conquest of Shu & Fall of Ying (278 BCE)." },
   { num: 4, name: "Era IV: Changping & Unification (260–221 BCE)", milestone: "Changping (260 BCE) & 10:00 final invasion!" }
 ];
 
 const BIBLIOGRAPHY = [
-  "Confucius. The Analects (Lunyu). In Chinese Civilization: A Sourcebook, edited by Patricia Buckley Ebrey, 2nd ed., 17–21. New York: The Free Press, 1993.",
-  "Crump, J. I., trans. Chan-kuo Ts'e (Stratagems of the Warring States). 2nd ed. Ann Arbor: Center for Chinese Studies, University of Michigan, 1996.",
-  "Durrant, Stephen, Wai-yee Li, and David Schaberg, trans. Zuo Tradition / Zuozhuan: Commentary on the 'Spring and Autumn Annals.' Seattle: University of Washington Press, 2016.",
-  "Han Feizi. Han Feizi: Basic Writings. Translated by Burton Watson. New York: Columbia University Press, 2003.",
-  "Laozi. Daodejing. In Chinese Civilization: A Sourcebook, edited by Patricia Buckley Ebrey, 2nd ed., 27–31. New York: The Free Press, 1993.",
-  "Mencius. Mencius. In Chinese Civilization: A Sourcebook, edited by Patricia Buckley Ebrey, 2nd ed., 22–26. New York: The Free Press, 1993.",
-  "Shang Yang. The Book of Lord Shang: Apology of State Power. Translated by Yuri Pines. New York: Columbia University Press, 2017.",
-  "Sima Guang. Zizhi Tongjian (Comprehensive Mirror in Aid of Governance). Translated by Rafe de Crespigny. Canberra: Australian National University, 1969.",
-  "Sima Qian. Records of the Grand Historian (Shiji). Translated by Burton Watson. Rev. ed. New York: Columbia University Press, 1993.",
-  "Sun Tzu. The Art of War. Translated by Samuel B. Griffith. Oxford: Oxford University Press, 1963."
+  "Ban Gu. Han shu (Book of Han).",
+  "Confucius. Analects (Lunyu).",
+  "Mencius. Mengzi.",
+  "Shang Yang (attrib.). Shang jun shu (The Book of Lord Shang). English: Yuri Pines, trans., The Book of Lord Shang: Apologetics of State Power in Early China. New York: Columbia University Press, 2017.",
+  "Sima Guang. Zizhi tongjian (Comprehensive Mirror in Aid of Governance).",
+  "Sima Qian. Shiji (Records of the Grand Historian). Partial English translations: Burton Watson (Columbia University Press); William H. Nienhauser Jr., ed., The Grand Scribe's Records (Indiana University Press).",
+  "Sun Tzu. The Art of War. English: Samuel B. Griffith, trans. Oxford: Oxford University Press, 1963.",
+  "Xu Gan. Zhonglun (Balanced Discourses)."
 ];
 
 // ============================================================
@@ -262,6 +338,7 @@ function createInitialState(stateKey) {
     stateKey,
     stateName: tpl.name,
     geoZone: tpl.geoZone,
+    neighbors: [...tpl.neighbors],
     defenseMult: tpl.defenseMult,
     philosophy: "Early Zhou Ritual Order",
     era: 1,
@@ -295,6 +372,7 @@ function createInitialState(stateKey) {
     popMult: tpl.popMult,
     formation: "chariot",
     raidsWon: 0,
+    manualRaidPower: CONFIG.raidBasePower,
     buildings: [
       { id: "farms", name: "Irrigated Farmland", count: 1, baseWood: 10, baseWheat: 30, baseMetal: 15, perSec: 3.5, resKey: "wheat", label: "Wheat" },
       { id: "camps", name: "Timber Logging Camp", count: 1, baseWood: 8, baseWheat: 24, baseMetal: 12, perSec: 2.5, resKey: "wood", label: "Wood" },
@@ -331,7 +409,7 @@ function triggerDepopulationDefeat(floor) {
   game.outcome = "defeat";
   clearInterval(loopId);
 
-  const citation = "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017), chap. 15.";
+  const citation = "Mencius, Mengzi 4A14.";
   game.outcomeReason = `${game.stateName}'s population fell to ${Math.floor(game.pop).toLocaleString()}, below the Era ${game.era} survival threshold of ${floor.toLocaleString()}. Without sufficient farmers, builders, and levies, the state could no longer sustain production or defend its borders.`;
 
   recordMajorEvent("State Collapse by Depopulation", game.outcomeReason, citation);
@@ -340,7 +418,7 @@ function triggerDepopulationDefeat(floor) {
     "DEFEAT — STATE DEPOPULATED",
     `${game.stateName} Collapses From Lack of Population`,
     game.outcomeReason,
-    "'If the people are scattered and few, the fields go uncultivated and the state cannot stand.'",
+    "'In wars fought for land, the slain fill the fields.'",
     citation
   );
 }
@@ -391,9 +469,14 @@ function getTimeDevastationScale() {
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
 }
 
-// Enemy raid power matches player's combat power rounded down to the nearest 100
+// Rival pop-up raid power scales with player's combat power rounded down to the nearest 100
 function getMatchedRaidPower() {
   return Math.max(100, Math.floor(getCombatPower() / 100) * 100);
+}
+
+// Manual "Click Raid" power starts at raidBasePower and grows by raidWinPowerStep per win
+function getManualRaidPower() {
+  return CONFIG.raidBasePower + (game.raidsWon * CONFIG.raidWinPowerStep);
 }
 
 function getWheatThresholds() {
@@ -447,6 +530,16 @@ function getCombatPower() {
   return Math.floor(game.pop * 0.5 * decreeBonus) + game.frontierBonus;
 }
 
+// State-specific history pop-ups. "at" is game time in seconds, placed in the matching era.
+function triggerStateHistory() {
+  const ev = (STATE_HISTORY[game.stateKey] || []).find(e => e.at === game.elapsedSeconds);
+  if (!ev || game.triggeredHistoricalEvents[ev.id]) return;
+  game.triggeredHistoricalEvents[ev.id] = true;
+  recordMajorEvent(ev.title, ev.body, ev.citation);
+  logEvent(ev.title);
+  showModal(`State History — ${game.stateName}`, ev.title, ev.body, ev.quote, ev.citation);
+}
+
 function gameTick() {
   if (!game || game.paused || game.gameOver) return;
 
@@ -488,174 +581,143 @@ function gameTick() {
     triggerRandomEvent();
   }
 
+  triggerStateHistory();
   renderAll();
 }
 
 // ============================================================
-// MAJOR STATE & TURNING-POINT EVENTS (ALIGNED TO SHARED SHIJI CHAPTERS)
+// MAJOR STATE & TURNING-POINT EVENTS (EVERY EVENT HAS A PRIMARY SOURCE)
 // ============================================================
 function triggerPartitionOfJin() {
   const isJinSuccessor = ["han", "zhao", "wei"].includes(game.stateKey);
-  const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 15, 'Chronological Table of the Six States.'";
   if (isJinSuccessor) {
+    const citation = "Sima Guang, Zizhi tongjian, ch. 1, entry for 403 BCE.";
     game.wheat += 80;
     game.wood += 50;
     game.metal += 40;
-    recordMajorEvent(
-      "Partition of Jin & Ascendancy of the Six States",
-      `After the three families partitioned Jin and Tian He took over Qi, ${game.stateName} navigates shifting interstate rivalry (+80 Wheat, +50 Wood, +40 Metal).`,
-      citation
-    );
-    logEvent("Partition of Jin: The three families divide Jin, marking the ascendancy of the contending states (+80 Wheat, +50 Wood, +40 Metal).");
+    recordMajorEvent("Partition of Jin Recognized (403 BCE)", `Zhou King Weilie recognized ${game.stateName} as an independent marquisate (+80 Wheat, +50 Wood, +40 Metal).`, citation);
+    logEvent("403 BCE: King Weilie of Zhou officially recognizes Han, Zhao, and Wei as independent states!");
     showModal(
-      "Historical Turning Point",
-      "The Partition of Jin & Ascendancy of the States",
-      `Following the partition of Jin by the three families and the rise of the contending states, ${game.stateName} operates in an age of fierce competition (+80 Wheat, +50 Wood, +40 Metal).`,
-      "'Fraudulent claims abounded; sworn covenants went unheeded — even the exchange of hostages and the splitting of tallies could no longer bind men to their word.'",
+      "Historical Turning Point (403 BCE)",
+      "The Partition of Jin Recognized by Zhou",
+      `King Weilie of Zhou formally invests the rulers of Han, Zhao, and Wei as marquises, legitimizing the breakup of Jin and ushering in Warring States rivalries (+80 Wheat, +50 Wood, +40 Metal).`,
+      "'For the first time, the Jin ministers Wei Si, Zhao Ji and Han Qian were made lords.'",
       citation
     );
   } else {
+    const citation = "Confucius, Analects (Lunyu) 16.2.";
     game.frontierBonus += 35;
-    recordMajorEvent(
-      "Partition of Jin & Breakdown of Old Restraints",
-      `With the partition of Jin and rise of the contending states, ${game.stateName} fortifies its borders (+35 Frontier Power).`,
-      citation
-    );
-    logEvent("Partition of Jin: Shifting interstate rivalry reshapes the realm (+35 Frontier Power).");
+    recordMajorEvent("Partition of Jin (403 BCE)", "The breakup of Jin shattered the old Zhou order (+35 Frontier Power).", citation);
+    logEvent("403 BCE: The Partition of Jin reshapes the Central Plain balance of power (+35 Frontier Power).");
     showModal(
-      "Historical Turning Point",
-      "Partition of Jin & Shifting Interstate Order",
-      `As the three families divide Jin and old covenants lose force, ${game.stateName} strengthens its border defenses (+35 Frontier Combat Power).`,
-      "'Fraudulent claims abounded; sworn covenants went unheeded — even the exchange of hostages and the splitting of tallies could no longer bind men to their word.'",
+      "Historical Turning Point (403 BCE)",
+      "Three New States Emerge from the Partition of Jin",
+      `With Zhou recognition of Han, Zhao, and Wei, old Spring and Autumn restraints weaken and ${game.stateName} fortifies its borders (+35 Frontier Combat Power).`,
+      "'When the Way is lost, rites, music and military campaigns come from the feudal lords.'",
       citation
     );
   }
 }
 
 function triggerBattleOfMaling() {
-  const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 15, 'Chronological Table of the Six States.'";
+  const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 44, \"Hereditary House of Wei.\"";
   if (game.stateKey === "wei") {
     const popLoss = Math.floor(game.pop * 0.08);
     game.pop = Math.max(0, game.pop - popLoss);
-    recordMajorEvent(
-      "Interstate Military Contention & Overextension (Wei)",
-      `Intense interstate rivalry and competition for military glory strain Wei's forces (-${popLoss} Population).`,
-      citation
-    );
-    logEvent(`Era II Military Crisis: Interstate contention strains Wei's forces (-${popLoss} Population).`);
+    recordMajorEvent("Battle of Maling (341 BCE)", `Ambush inflicted heavy casualties on Wei's advancing army (-${popLoss} Population).`, citation);
+    logEvent(`341 BCE Battle of Maling: Ambush hit Wei's army (-${popLoss} Population).`);
     showModal(
-      "Major State Event (Era II — Wei)",
-      "Cost of Interstate Rivalry & Military Contention",
-      `In an era consumed by competition for military glory and annexation, Wei's forces suffer heavy losses (-${popLoss} Population).`,
-      "'...the whole realm was now consumed with the competition for military glory.'",
+      "Major State Event (341 BCE — Wei)",
+      "The Battle of Maling: Wei Ambushed",
+      `Lured into a narrow defile at Maling, Wei's advancing army suffers heavy losses in a night ambush (-${popLoss} Population).`,
+      "'Qi captured Wei's crown prince Shen and killed the general Juan.'",
       citation
     );
     checkPopulationDefeat();
   } else if (game.stateKey === "qi") {
+    const qiCitation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 65, \"Biographies of Sunzi and Wu Qi.\"";
     game.frontierBonus += 75;
     game.metal += 60;
-    recordMajorEvent(
-      "Military Contention & Shifting Power (Qi)",
-      `Qi bolsters its military readiness and metal reserves amid interstate rivalry (+75 Frontier Power, +60 Metal).`,
-      citation
-    );
-    logEvent("Era II Military Shift: Qi strengthens its position amid interstate rivalry (+75 Frontier Power, +60 Metal).");
+    recordMajorEvent("Battle of Maling (341 BCE)", "Qi's ambush crushed Wei's army and broke Wei's Central Plain dominance (+75 Frontier Power, +60 Metal).", qiCitation);
+    logEvent("341 BCE Battle of Maling: Qi's ambush triumphs over Wei (+75 Frontier Power, +60 Metal).");
     showModal(
-      "Major State Event (Era II — Qi)",
-      "Military Contention & Shifting Power Among the States",
-      `As contending states compete for military strength and territory, Qi builds up its frontier power and metal supplies (+75 Frontier Combat Power, +60 Metal).`,
-      "'Their sole concern was strengthening their armies and annexing their rivals.'",
-      citation
+      "Major State Event (341 BCE — Qi)",
+      "The Battle of Maling: Qi's Victory Over Wei",
+      `By counting dwindling hearth fires to trick Wei into overextending, Qi springs a decisive ambush at Maling (+75 Frontier Combat Power, +60 Metal).`,
+      "'Ten thousand crossbows of Qi fired together, and the Wei army fell into chaos.'",
+      qiCitation
     );
   } else {
+    const altCitation = "Sun Tzu, The Art of War, ch. 6.";
     game.frontierBonus += 45;
-    recordMajorEvent(
-      "Interstate Rivalry & Shifting Balance",
-      `Shifting power among the contending states prompts ${game.stateName} to reinforce its defenses (+45 Frontier Power).`,
-      citation
-    );
-    logEvent("Era II Turning Point: Shifting rivalries reshape power among the states (+45 Frontier Power).");
+    recordMajorEvent("Battle of Maling (341 BCE)", "Wei's defeat at Maling shifted power across the Warring States (+45 Frontier Power).", altCitation);
+    logEvent("341 BCE Battle of Maling: Wei's setback shifts rival power (+45 Frontier Power).");
     showModal(
-      "Historical Turning Point (Era II)",
-      "Rivalry & Annexation Among the Contending States",
-      `As rival states pursue military advantage and annexation, ${game.stateName} fortifies its defenses (+45 Frontier Combat Power).`,
-      "'Their sole concern was strengthening their armies and annexing their rivals.'",
-      citation
+      "Historical Turning Point (341 BCE)",
+      "The Battle of Maling Reshapes the Rivals",
+      `Wei's defeat at Maling weakens its Central Plain dominance and opens room for rival powers (+45 Frontier Combat Power).`,
+      "'An army avoids strength and strikes at weakness.'",
+      altCitation
     );
   }
 }
 
 function triggerDiplomacyTurningPoint() {
   if (game.stateKey === "qin") {
-    const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 2, 'Annals of the Xia,' and chap. 5, 'Basic Annals of Qin.'";
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 70, \"Biography of Zhang Yi.\"";
     game.wheatMult += 0.25;
     game.wheat += 180;
-    recordMajorEvent(
-      "Waterway Management & Grain Relief (Qin)",
-      `Channeling waters and balancing grain surpluses bolster agricultural output (+25% Wheat output, +180 Wheat).`,
-      citation
-    );
-    logEvent("Major Qin Event: Waterway management and grain surpluses boost agricultural output (+25% Wheat output)!");
+    recordMajorEvent("Zhang Yi's Diplomacy & Conquest of Shu (316 BCE)", "Zhang Yi's diplomacy and the conquest of Shu enriched Qin (+25% Wheat output, +180 Wheat).", citation);
+    logEvent("Major Qin Event: Zhang Yi's diplomacy and the conquest of Shu strengthen Qin (+25% Wheat output)!");
     showModal(
       "Major State Event (Era III — Qin)",
-      "Channeling Waters & Balancing Grain Supplies",
-      "Drawing on ancient lessons of managing rivers and transferring grain from surplus to scarcity, agricultural output rises (+25% Wheat output, +180 Wheat).",
-      "'When food was scarce, I transferred surpluses to make up deficits, and relocated people as needed.'",
+      "Zhang Yi's Horizontal Alliance & the Conquest of Shu",
+      "Zhang Yi works to split rival coalitions, and in 316 BCE Qin conquers Shu in the Sichuan basin, gaining rich new farmland (+25% Wheat output, +180 Wheat).",
+      "'Once Shu belonged to Qin, Qin grew stronger and richer.'",
       citation
     );
   } else {
-    const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 15, 'Chronological Table of the Six States.'";
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 69, \"Biography of Su Qin.\"";
     game.frontierBonus += 120;
     game.metal += 100;
-    recordMajorEvent(
-      "Vertical & Horizontal Alliances (Hezong & Lianheng)",
-      `Vertical and Horizontal alliance politics reshape interstate alignment (+120 Frontier Power, +100 Metal).`,
-      citation
-    );
-    logEvent("Historical Turning Point: Vertical and Horizontal alliances reshape interstate politics (+120 Frontier Power, +100 Metal)!");
+    recordMajorEvent("Vertical Alliance (Hezong)", "Su Qin's alliance united states against Qin (+120 Frontier Power, +100 Metal).", citation);
+    logEvent("Historical Turning Point: Su Qin's Vertical Alliance (Hezong) rallies resistance against Qin (+120 Frontier Power, +100 Metal)!");
     showModal(
       "Historical Turning Point (Era III)",
-      "Vertical and Horizontal Alliances in Interstate Politics",
-      `Amid shifting coalitions and fragile covenants, ${game.stateName} strengthens its defenses and metal reserves (+120 Frontier Combat Power, +100 Metal).`,
-      "'Cunning and deceit prevailed; the doctrines of Vertical and Horizontal alliances arose.'",
+      "Su Qin's Vertical Alliance (Hezong) Against Qin",
+      `Diplomat Su Qin organizes a north-south alliance to check Qin's eastward expansion (historians dispute the dating of his career) (+120 Frontier Combat Power, +100 Metal).`,
+      "'Qin's troops did not dare look past Hangu Pass for fifteen years.'",
       citation
     );
   }
 }
 
 function triggerFallOfYing() {
-  const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 15, 'Chronological Table of the Six States,' and chap. 16, 'Monthly Table of the Qin–Chu Transition.'";
   if (game.stateKey === "chu") {
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"";
     const woodLoss = Math.min(game.wood, Math.floor(game.wood * 0.14));
     const wheatLoss = Math.min(game.wheat, Math.floor(game.wheat * 0.14));
     game.wood -= woodLoss;
     game.wheat -= wheatLoss;
-    recordMajorEvent(
-      "Territorial Pressure & Shifting Power (Chu)",
-      `Prolonged campaigns of annexation and shifting borders strain southern reserves (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
-      citation
-    );
-    logEvent(`Era III Crisis: Territorial pressure strains southern reserves (-${wheatLoss} Wheat, -${woodLoss} Wood).`);
+    recordMajorEvent("Capture of Ying (278 BCE — Chu)", `Chu's old capital Ying fell, straining southern reserves (-${wheatLoss} Wheat, -${woodLoss} Wood).`, citation);
+    logEvent(`278 BCE Capture of Ying: Chu's historic capital fell (-${wheatLoss} Wheat, -${woodLoss} Wood).`);
     showModal(
-      "Major State Crisis (Era III — Chu)",
-      "Territorial Annexation & Strategic Strain",
-      `Sustained campaigns of annexation and shifting power strain ${game.stateName}'s grain and timber supplies (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
-      "'...after Dukes Xian and Xiao gradually consumed the Six States by silkworm-nibbling over more than a hundred years...'",
+      "Major State Crisis (278 BCE — Chu)",
+      "Bai Qi Captures Chu's Capital of Ying",
+      `Chu's historic capital Ying falls to Qin's advance, forcing Chu to relocate eastward and strain its supply base (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
+      "'The king of Chu fled Ying and moved east to Chen.'",
       citation
     );
   } else {
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"";
     game.frontierBonus += 60;
-    recordMajorEvent(
-      "Territorial Annexation & Shifting Borders",
-      `Ongoing territorial annexation across the states alters regional security (+60 Frontier Power).`,
-      citation
-    );
-    logEvent("Era III Turning Point: Territorial annexation reshapes regional borders (+60 Frontier Power).");
+    recordMajorEvent("Capture of Ying (278 BCE)", "The fall of Chu's capital Ying marked sweeping territorial conquest (+60 Frontier Power).", citation);
+    logEvent("278 BCE: Fall of Ying demonstrates large-scale territorial conquest (+60 Frontier Power).");
     showModal(
-      "Historical Turning Point (Era III)",
-      "Gradual Annexation & Shifting Regional Power",
-      `As rival states press campaigns of annexation and conquest, ${game.stateName} strengthens its frontier forces (+60 Frontier Combat Power).`,
-      "'...after Dukes Xian and Xiao gradually consumed the Six States by silkworm-nibbling over more than a hundred years...'",
+      "Historical Turning Point (278 BCE)",
+      "The Capture of Ying & Shifting Southern Borders",
+      `The fall of Chu's ancient capital Ying underscores how deep campaigns could topple long-standing capitals (+60 Frontier Combat Power).`,
+      "'Qin made Ying into Nan Commandery.'",
       citation
     );
   }
@@ -664,40 +726,33 @@ function triggerFallOfYing() {
 function triggerChangpingCrisis() {
   const { stallThreshold } = getWheatThresholds();
   const wellSupplied = game.wheat >= stallThreshold * 1.4;
-  const focusNote = game.stateKey === "zhao" ? " (Northern & Central Front)" : "";
-  const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 16, 'Monthly Table of the Qin–Chu Transition.'";
+  const focusNote = game.stateKey === "zhao" ? " (Zhao's central front at Changping)" : "";
 
   if (wellSupplied) {
+    const citation = "Sun Tzu, The Art of War, ch. 7.";
     const grainSpent = Math.floor(game.wheat * 0.20);
     game.wheat -= grainSpent;
     game.frontierBonus += 150;
-    recordMajorEvent(
-      `Late-Era Campaign & Provisioning${focusNote}`,
-      `Granary reserves sustained forces through prolonged conflict (-${grainSpent} Wheat, +150 Frontier Power).`,
-      citation
-    );
-    logEvent(`Era IV Campaign: Grain reserves sustained your forces (-${grainSpent} Wheat, +150 Frontier Power)!`);
+    recordMajorEvent(`Battle of Changping (260 BCE)${focusNote}`, `Granary reserves sustained armies through prolonged attrition (-${grainSpent} Wheat, +150 Frontier Power).`, citation);
+    logEvent(`260 BCE Changping Campaign: Deep granaries sustained your forces (-${grainSpent} Wheat, +150 Frontier Power)!`);
     showModal(
-      "Major Turning Point (Era IV)",
-      `Prolonged War & Provisioning${focusNote}`,
-      `During intense late-era campaigns, ${game.stateName}'s grain reserves keep forces supplied (-${grainSpent} Wheat, +150 Frontier Combat Power).`,
-      "'With virtue taking that long on one path and force taking that long on another, unification was clearly a matter of extreme difficulty.'",
+      "Major Turning Point (260 BCE)",
+      `The Battle of Changping: Logistics Decide Victory${focusNote}`,
+      `In a grinding stalemate where armies face starvation, ${game.stateName}'s grain reserves keep supply lines intact (-${grainSpent} Wheat, +150 Frontier Combat Power).`,
+      "'An army without its baggage is lost; without food it is lost; without stores it is lost.'",
       citation
     );
   } else {
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 73, \"Biographies of Bai Qi and Wang Jian.\"";
     const popLoss = Math.floor(game.pop * 0.16);
     game.pop = Math.max(0, game.pop - popLoss);
-    recordMajorEvent(
-      `Late-Era Attrition & Upheaval${focusNote}`,
-      `Supply strain and prolonged conflict caused severe losses (-${popLoss} Population).`,
-      citation
-    );
-    logEvent(`Era IV Crisis: Supply strain caused severe losses (-${popLoss} Population)!`);
+    recordMajorEvent(`Battle of Changping (260 BCE)${focusNote}`, `Supply shortages at Changping caused severe attrition (-${popLoss} Population).`, citation);
+    logEvent(`260 BCE Changping Crisis: Low Wheat caused severe attrition (-${popLoss} Population)!`);
     showModal(
-      "Major Turning Point (Era IV)",
-      `Severe Attrition Amid Great Upheaval${focusNote}`,
-      `When provisions run low during prolonged warfare, heavy losses strike manpower (-${popLoss} Population).`,
-      "'In the space of five years, supreme power changed hands three times.'",
+      "Major Turning Point (260 BCE)",
+      `The Battle of Changping: Supply Lines Cut!${focusNote}`,
+      `When supply lines fail at Changping, prolonged attrition devastates manpower (-${popLoss} Population).`,
+      "'For forty-six days the Zhao soldiers had no food, and secretly killed and ate one another.'",
       citation
     );
     checkPopulationDefeat();
@@ -745,7 +800,7 @@ function advanceEra(newEra) {
     logEvent(`Entered ${ERAS[1].name}. Adopted ${game.philosophy}.`);
     showModal("Era II Milestone", ev.title, ev.body, ev.quote, ev.citation);
   } else if (newEra === 3) {
-    const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 15, 'Chronological Table of the Six States.'";
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 69, \"Biography of Su Qin.\"";
     game.metal += 75;
     game.wheat += 120;
     recordMajorEvent("Era III Tech Shift", "Cast-iron plowshares & bronze trigger crossbows spread (+120 Wheat, +75 Metal).", citation);
@@ -754,11 +809,11 @@ function advanceEra(newEra) {
       "Era III Tech Breakthrough",
       "Cast-Iron Plowshares & Mass-Produced Trigger Crossbows",
       "Cast-iron agricultural tools and bronze crossbow triggers reshape production and warfare (+120 Wheat, +75 Metal).",
-      "'...recording the causes of rise and ruin as they have come down to me.'",
+      "'The strong bows and powerful crossbows of the world all come from Han.'",
       citation
     );
   } else if (newEra === 4) {
-    const citation = "Sima Qian, Records of the Grand Historian (Shiji), chap. 16, 'Monthly Table of the Qin–Chu Transition.'";
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 6, \"Basic Annals of the First Emperor.\"";
     const bossBtn = document.getElementById("boss-btn");
     bossBtn.disabled = false;
     bossBtn.textContent = "Launch Final Battle for Unification!";
@@ -769,7 +824,7 @@ function advanceEra(newEra) {
       "Era IV: The Final Struggle (260–221 BCE)",
       "The Wars of Unification Begin",
       `You may launch your final offensive now—or keep preparing until 10:00, when ${enemyTitle} will march on your borders automatically!`,
-      "'With virtue taking that long on one path and force taking that long on another, unification was clearly a matter of extreme difficulty.'",
+      "'All under Heaven has suffered from unending war because there were lords and kings.'",
       citation
     );
   }
@@ -848,8 +903,8 @@ function triggerRandomEvent() {
       "Yellow River Geography",
       "The Yellow River Breaks Its Dikes!",
       `Heavy loess silt clogs the lower Yellow River channel, bursting embankments (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
-      "'In autumn the waters rose and overflowed the dikes, submerging fields and dwellings across the plain.'",
-      "Zuo Zhuan / Spring and Autumn Annals, in Chinese Civilization: A Sourcebook, ed. Patricia Buckley Ebrey (New York: Free Press, 1993)."
+      "'The floodwaters ran wild and overflowed all under Heaven.'",
+      "Mencius, Mengzi 3A4 (on the age of the sage king Yao)."
     );
   } else if (evId === "river_diversion") {
     game.minorStats.riverDiversions += 1;
@@ -862,8 +917,8 @@ function triggerRandomEvent() {
       "Hydraulic Siege Warfare",
       "Rivals Divert River Channels Against Your Fortifications",
       `Enemy engineers breach upstream canals to flood outer walls and foundries (-${woodLoss} Wood, -${metalLoss} Metal).`,
-      "'Diverting the waters of the river against the city walls, the besiegers submerged the lower quarters until only three-tenths remained dry.'",
-      "Sima Qian, Records of the Grand Historian (Shiji), House of Wei / Zhao, trans. Burton Watson (New York: Columbia University Press, 1993)."
+      "'Only three boards' height of the city wall remained above the water.'",
+      "Sima Qian, Shiji (Records of the Grand Historian), ch. 43, \"Hereditary House of Zhao.\" (Siege of Jinyang, c. 455–453 BCE.)"
     );
   } else if (evId === "yangtze_flood") {
     game.minorStats.floods += 1;
@@ -876,8 +931,8 @@ function triggerRandomEvent() {
       "Yangtze Basin Geography",
       "Monsoon Floods Swell the Yangtze & Yunmeng Marshes",
       `Heavy southern rains inundate lowland fields along the Yangtze river system (-${wheatLoss} Wheat, -${woodLoss} Wood).`,
-      "'In the south, rivers and lakes interlace the land; when summer rains swell the Yangtze, lowland fields become a vast sea.'",
-      "Sima Qian, Records of the Grand Historian (Shiji), Biographies of the Moneymakers, trans. Burton Watson (New York: Columbia University Press, 1993)."
+      "'In the lands of Chu and Yue, land is broad and people few; they eat rice and fish.'",
+      "Sima Qian, Shiji (Records of the Grand Historian), ch. 129, \"Biographies of the Money-makers.\""
     );
   } else if (evId === "southern_miasma" || evId === "pestilence") {
     game.minorStats.epidemics += 1;
@@ -892,8 +947,12 @@ function triggerRandomEvent() {
       "Demographic Crisis",
       title,
       `Camp sickness weakens your cities and reduces available levies (-${popLoss} Population).`,
-      "'When famine and unburied dead follow war, pestilence inevitably afflicts the people.'",
-      "Han Feizi, Han Feizi: Basic Writings, trans. Burton Watson (New York: Columbia University Press, 2003)."
+      evId === "southern_miasma"
+        ? "'South of the Yangtze the land is low and damp, and men die young.'"
+        : "'All under Heaven suffered an epidemic.'",
+      evId === "southern_miasma"
+        ? "Sima Qian, Shiji (Records of the Grand Historian), ch. 129, \"Biographies of the Money-makers.\""
+        : "Sima Qian, Shiji (Records of the Grand Historian), ch. 6, \"Basic Annals of the First Emperor.\" (Entry for 243 BCE.)"
     );
     checkPopulationDefeat();
   } else if (evId === "wei_siltation" || evId === "drought" || evId === "early_frost") {
@@ -911,8 +970,16 @@ function triggerRandomEvent() {
       "Agricultural Crisis",
       title,
       `Harsh seasonal weather cuts into your grain reserves (-${wheatLoss} Wheat).`,
-      "'A great drought parched the earth; locusts darkened the sky and consumed the grain.'",
-      "Sima Qian, Records of the Grand Historian (Shiji), Chronological Tables, trans. Burton Watson (New York: Columbia University Press, 1993)."
+      evId === "early_frost"
+        ? "'In the fourth month there was a freezing cold, and people died.'"
+        : evId === "wei_siltation"
+          ? "'If drought comes in the seventh and eighth months, the sprouts wither.'"
+          : "'Locusts came from the east and covered the sky.'",
+      evId === "early_frost"
+        ? "Sima Qian, Shiji (Records of the Grand Historian), ch. 6, \"Basic Annals of the First Emperor.\" (Entry for 238 BCE.)"
+        : evId === "wei_siltation"
+          ? "Mencius, Mengzi 1A6."
+          : "Sima Qian, Shiji (Records of the Grand Historian), ch. 6, \"Basic Annals of the First Emperor.\" (Entry for 243 BCE.)"
     );
   } else if (evId === "steppe_raid") {
     game.minorStats.raidsAndSteppe += 1;
@@ -931,8 +998,8 @@ function triggerRandomEvent() {
         "Northern Steppe Frontier",
         `${steppeName} Repelled at the Frontier Walls`,
         `${steppeName} (Power ${enemyPower.toLocaleString()}) faced your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). Your border garrisons held (+${lootWheat} Wheat, +${lootMetal} Metal).`,
-        "'To counter nomadic horsemen on the northern marches, one must combine frontier walls with mobile mounted archers.'",
-        "Sima Qian, Records of the Grand Historian (Shiji), Account of the Xiongnu, trans. Burton Watson (New York: Columbia University Press, 1993)."
+        "'King Wuling of Zhao defeated the Linhu and Loufan and built a long wall.'",
+        "Sima Qian, Shiji (Records of the Grand Historian), ch. 110, \"Account of the Xiongnu.\""
       );
     } else {
       const popLoss = Math.floor(game.pop * Math.min(0.24, 0.06 * scale));
@@ -942,15 +1009,17 @@ function triggerRandomEvent() {
         "Northern Steppe Raid!",
         `${steppeName} Break Through the Northern Marches`,
         `${steppeName} (Power ${enemyPower.toLocaleString()}) countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) (-${popLoss} Population).`,
-        "'They move like the wind and scatter like clouds; when pressed they vanish into the steppe.'",
-        "Sima Qian, Records of the Grand Historian (Shiji), Account of the Xiongnu, trans. Burton Watson (New York: Columbia University Press, 1993)."
+        "'When it goes well they advance; when it does not, they retreat, with no shame in flight.'",
+        "Sima Qian, Shiji (Records of the Grand Historian), ch. 110, \"Account of the Xiongnu.\""
       );
       checkPopulationDefeat();
     }
   } else {
     game.minorStats.raidsAndSteppe += 1;
-    const rivals = ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
-    const rivalName = rivals[Math.floor(Math.random() * rivals.length)];
+    const neighborPool = (game.neighbors && game.neighbors.length > 0)
+      ? game.neighbors.filter(n => !game.stateName.startsWith(n))
+      : ["Zhao", "Wei", "Han", "Yan", "Qi", "Chu", "Qin"].filter(n => !game.stateName.startsWith(n));
+    const rivalName = neighborPool[Math.floor(Math.random() * neighborPool.length)];
     const rawPower = getMatchedRaidPower();
     const enemyPower = Math.max(100, Math.floor(rawPower / game.defenseMult));
     const forms = ["chariot", "crossbow", "pike"];
@@ -966,25 +1035,25 @@ function triggerRandomEvent() {
       const lootMetal = Math.floor(26 * lootScale);
       game.metal += lootMetal;
       game.wheat += lootWheat;
-      logEvent(`Repelled ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
+      logEvent(`Repelled neighboring ${rivalName} border raid! (+${lootWheat} Wheat, +${lootMetal} Metal).`);
       showModal(
-        "Rival Border Raid Repelled!",
-        `${rivalName} Forces Turned Back at the Frontier`,
-        `${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}${geoNote}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
-        "'To win one hundred victories in one hundred battles is not the acme of skill; to subdue the enemy's tactics is key.'",
-        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
+        "Neighboring State Raid Repelled!",
+        `${rivalName} Forces Turned Back at the Border`,
+        `Neighboring ${rivalName} attacked using ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}${geoNote}) against your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). Victory! You captured +${lootWheat} Wheat and +${lootMetal} Metal.`,
+        "'Winning a hundred battles is not the best; subduing the enemy without fighting is.'",
+        "Sun Tzu, The Art of War, ch. 3."
       );
     } else {
       const popPct = Math.min(0.25, 0.06 * scale);
       const popLoss = Math.floor(game.pop * popPct);
       game.pop = Math.max(0, game.pop - popLoss);
-      logEvent(`${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
+      logEvent(`Neighboring ${rivalName} border raid succeeded! Lost ${popLoss} Population.`);
       showModal(
         "Border Raid Defeat!",
-        `${rivalName} Raids Your Frontier`,
-        `${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}${geoNote}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). You lost ${popLoss} Population.`,
-        "'Know the enemy and know yourself; in a hundred battles you will never be in peril.'",
-        "Sun Tzu, The Art of War, trans. Samuel B. Griffith (Oxford: Oxford University Press, 1963), chap. 3."
+        `Neighboring ${rivalName} Raids Your Border`,
+        `Neighboring ${rivalName} struck with ${formatForm(enemyForm)} (Power ${enemyPower.toLocaleString()}${geoNote}) and countered your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}). You lost ${popLoss} Population.`,
+        "'Know the enemy and know yourself, and in a hundred battles you will not be in danger.'",
+        "Sun Tzu, The Art of War, ch. 3."
       );
       checkPopulationDefeat();
     }
@@ -1075,7 +1144,7 @@ function getRaidRewardPreview() {
 function launchRaid() {
   if (!game || game.paused || game.gameOver) return;
   const scale = getTimeDevastationScale();
-  const enemyPower = getMatchedRaidPower();
+  const enemyPower = getManualRaidPower();
   const forms = ["chariot", "crossbow", "pike"];
   const enemyForm = forms[Math.floor(Math.random() * forms.length)];
   const result = resolveRPSBattle(getCombatPower(), game.formation, enemyPower, enemyForm);
@@ -1083,10 +1152,11 @@ function launchRaid() {
   if (result.won) {
     const reward = getRaidRewardPreview();
     game.raidsWon += 1;
+    game.manualRaidPower = getManualRaidPower();
     game.wheat += reward.wheat;
     game.wood += reward.wood;
     game.metal += reward.metal;
-    logEvent(`Raid Victory! Looted +${reward.wheat} Wheat, +${reward.wood} Wood, +${reward.metal} Metal.`);
+    logEvent(`Raid Victory! Looted +${reward.wheat} Wheat, +${reward.wood} Wood, +${reward.metal} Metal. Next raid power: ${game.manualRaidPower.toLocaleString()}.`);
   } else {
     const popPct = Math.min(0.24, 0.055 * scale);
     const popLoss = Math.floor(game.pop * popPct);
@@ -1120,7 +1190,7 @@ function fightEndgameBoss(forcedByTimer = false) {
     : "";
 
   if (result.won) {
-    const citation = "Sima Qian, Records of the Grand Historian (Shiji), Basic Annals of Qin Shi Huang, trans. Burton Watson (New York: Columbia University Press, 1993).";
+    const citation = "Sima Qian, Shiji (Records of the Grand Historian), ch. 6, \"Basic Annals of the First Emperor.\"";
     game.outcome = "victory";
     const altHistoryNote = game.stateKey === "qin"
       ? "Just as in 221 BCE, Qin combines Guanzhong's mountain security, Legalist mass conscription, and hydraulic grain infrastructure to unify All Under Heaven!"
@@ -1133,11 +1203,11 @@ function fightEndgameBoss(forcedByTimer = false) {
       "VICTORY — CHINA UNIFIED!",
       `${game.stateName} Defeats ${bossName}`,
       game.outcomeReason,
-      "'Having pacified the Six States, the ruler proclaimed himself First Sovereign Emperor of a unified realm.'",
+      "'Qin had now, for the first time, united all under Heaven.'",
       citation
     );
   } else {
-    const citation = "Shang Yang, The Book of Lord Shang, trans. Yuri Pines (New York: Columbia University Press, 2017), chap. 3.";
+    const citation = "Sun Tzu, The Art of War, ch. 1.";
     game.outcome = "defeat";
     game.outcomeReason = `${triggerIntro}Your ${formatForm(game.formation)} (Effective Power ${result.playerEff.toLocaleString()}) could not break ${bossName}'s ${formatForm(bossForm)} (Power ${bossPower.toLocaleString()}). Historical Takeaway: Warring States survival required pairing agricultural reserves with bureaucratic mobilization and tactical counters.`;
     recordMajorEvent(`Final Unification Battle vs. ${bossName}`, game.outcomeReason, citation);
@@ -1146,7 +1216,7 @@ function fightEndgameBoss(forcedByTimer = false) {
       "DEFEAT — ABSORBED INTO THE EMPIRE",
       `${bossName} Overwhelms ${game.stateName}`,
       game.outcomeReason,
-      "'When a state neglects agriculture and reserves, its walls cannot hold against a mobilized neighbor.'",
+      "'War is a vital matter for the state, the ground of life and death.'",
       citation
     );
   }
@@ -1327,10 +1397,10 @@ function renderAll() {
     ? `Fortify Cooldown (${game.fortifyCooldown}s)`
     : "Fortify & Scout (35 Wood, 20 Metal)";
 
-  const matchedRaidPower = getMatchedRaidPower();
+  const manualRaidPower = getManualRaidPower();
   const rewardPreview = getRaidRewardPreview();
   document.getElementById("raid-info").textContent =
-    `Rival Power: ${matchedRaidPower.toLocaleString()} (Random Formation) | Min Pop: ${minPopFloor} | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
+    `Raid Power: ${manualRaidPower.toLocaleString()} (+100/win) | Min Pop: ${minPopFloor} | Loot: +${rewardPreview.wheat}W, +${rewardPreview.wood}Wd, +${rewardPreview.metal}M | Won: ${game.raidsWon}`;
 
   const list = document.getElementById("upgrade-list");
   list.innerHTML = "";
