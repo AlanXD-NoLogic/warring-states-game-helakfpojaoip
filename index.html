@@ -160,7 +160,7 @@
 
         <div class="boss-box" id="boss-box">
           <h4 id="boss-title">Endgame Boss: The Qin War Machine (Era IV)</h4>
-          <p id="boss-desc">Required Recommended Combat Power: <strong>10,000</strong></p>
+          <p id="boss-desc">Required Recommended Combat Power: <strong>8,000</strong></p>
           <p class="hint" id="boss-deadline">Rival Invasion Force Arrives at 10:00 (02:30 after Era IV opens)</p>
           <button class="btn small danger" id="boss-btn" onclick="fightEndgameBoss()" disabled>
             Unlocks in Era IV
@@ -180,6 +180,41 @@
           <!-- Populated dynamically by game.js -->
         </div>
       </aside>
+    </main>
+  </div>
+
+  <!-- ENDGAME HISTORICAL SUMMARY SCREEN -->
+  <div id="summary-screen" class="screen">
+    <header class="top-bar">
+      <div>
+        <span id="summary-tag" class="badge">Historical Chronicle</span>
+        <h2 id="summary-title" class="select-heading">Campaign Summary</h2>
+      </div>
+      <div>
+        <button class="btn small secondary" onclick="openBibliography()">Primary Sources</button>
+        <button class="btn small primary" onclick="location.reload()">Play Again</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <p class="hint border-note" id="summary-subtitle"></p>
+
+      <section class="card" style="margin-bottom: 16px;">
+        <h3>Campaign Totals</h3>
+        <div class="summary-stats-grid" id="summary-stats-grid"></div>
+        <h4 style="margin-top: 14px;">Crises & Raids Weathered</h4>
+        <div class="summary-minor-stats" id="summary-minor-stats"></div>
+      </section>
+
+      <section class="card" style="margin-bottom: 16px;">
+        <h3>Historical Events & Primary Sources Encountered</h3>
+        <ul class="summary-events-list" id="summary-major-events"></ul>
+      </section>
+
+      <section class="card">
+        <h3>Historical Takeaway</h3>
+        <p id="summary-takeaway"></p>
+      </section>
     </main>
   </div>
 
