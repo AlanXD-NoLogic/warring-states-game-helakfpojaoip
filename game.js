@@ -25,7 +25,7 @@ const CONFIG = {
   decreeDurationSeconds: 25,      // Reform decree active window
   decreeCooldownSeconds: 55,      // Cooldown between decrees
   fortifyCooldownSeconds: 45,     // Cooldown between frontier fortifications
-  qinBossCombatPower: 8000,      // Endgame Boss Combat Power (Qin)
+  qinBossCombatPower: 8000,       // Endgame Boss Combat Power (Qin)
   coalitionBossCombatPower: 7000  // Endgame Boss Combat Power (Six-State Coalition)
 };
 
@@ -281,7 +281,8 @@ const BIBLIOGRAPHY = [
 // ============================================================
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(sc => sc.classList.remove("active"));
-  document.getElementById(screenId).classList.add("active");
+  const target = document.getElementById(screenId);
+  if (target) target.classList.add("active");
 }
 
 function renderStateCards() {
@@ -347,8 +348,8 @@ function createInitialState(stateKey) {
     lastEventId: null,
     triggeredHistoricalEvents: {},
     majorEventsFaced: [],
-    eventsFaced: [], // every event pop-up, used by the Historical Summary
-    outcome: null, // "victory" | "defeat"
+    eventsFaced: [],
+    outcome: null,
     outcomeReason: "",
     minorStats: {
       floods: 0,
@@ -453,7 +454,6 @@ function startGame(stateKey) {
   loopId = setInterval(gameTick, CONFIG.tickMs);
 }
 
-// Scales raid rewards moderately as time passes, eras progress, and raids are won
 function getLootScale() {
   const minutesElapsed = game.elapsedSeconds / 60;
   return (
@@ -464,18 +464,15 @@ function getLootScale() {
   );
 }
 
-// Scales disaster and loss severity upward as time and eras advance
 function getTimeDevastationScale() {
   const minutesElapsed = game.elapsedSeconds / 60;
   return 1 + (minutesElapsed * CONFIG.lossScalePerMinute) + ((game.era - 1) * CONFIG.lossScalePerEra);
 }
 
-// Rival pop-up raid power scales with player's combat power rounded down to the nearest 100
 function getMatchedRaidPower() {
   return Math.max(100, Math.floor(getCombatPower() / 100) * 100);
 }
 
-// Manual "Click Raid" power starts at raidBasePower and grows by raidWinPowerStep per win
 function getManualRaidPower() {
   return CONFIG.raidBasePower + (game.raidsWon * CONFIG.raidWinPowerStep);
 }
@@ -531,7 +528,6 @@ function getCombatPower() {
   return Math.floor(game.pop * 0.5 * decreeBonus) + game.frontierBonus;
 }
 
-// State-specific history pop-ups. "at" is game time in seconds, placed in the matching era.
 function triggerStateHistory() {
   const ev = (STATE_HISTORY[game.stateKey] || []).find(e => e.at === game.elapsedSeconds);
   if (!ev || game.triggeredHistoricalEvents[ev.id]) return;
@@ -560,7 +556,6 @@ function gameTick() {
     return;
   }
 
-  // Era I landmark: 403 BCE Partition of Jin
   if (game.elapsedSeconds === 90 && !game.triggeredHistoricalEvents.partitionOfJin) {
     game.triggeredHistoricalEvents.partitionOfJin = true;
     triggerPartitionOfJin();
@@ -587,7 +582,7 @@ function gameTick() {
 }
 
 // ============================================================
-// MAJOR STATE & TURNING-POINT EVENTS (EVERY EVENT HAS A PRIMARY SOURCE)
+// MAJOR STATE & TURNING-POINT EVENTS
 // ============================================================
 function triggerPartitionOfJin() {
   const isJinSuccessor = ["han", "zhao", "wei"].includes(game.stateKey);
@@ -1223,9 +1218,18 @@ function fightEndgameBoss(forcedByTimer = false) {
   }
 }
 
-// Short era-by-era recap; repeated events are counted instead of listed twice
+function setElText(id, text) {
+  const el = document.getElementById(id);
+  if (el) el.textContent = text;
+}
+
+function setElHtml(id, html) {
+  const el = document.getElementById(id);
+  if (el) el.innerHTML = html;
+}
+
 function getEventRecap() {
-  if (game.eventsFaced.length === 0) return "";
+  if (!game || game.eventsFaced.length === 0) return "";
   const lines = ERAS.map(er => {
     const counts = {};
     game.eventsFaced.filter(ev => ev.era === er.num).forEach(ev => {
@@ -1243,14 +1247,14 @@ function openSummaryScreen() {
   const isWin = game.outcome === "victory";
   const floor = getMinPopulationFloor();
 
-  document.getElementById("summary-tag").textContent = isWin ? "Victory Chronicle" : "Defeat Chronicle";
-  document.getElementById("summary-title").textContent = isWin
+  setElText("summary-tag", isWin ? "Victory Chronicle" : "Defeat Chronicle");
+  setElText("summary-title", isWin
     ? `${game.stateName} — Unification Achieved`
-    : `${game.stateName} — Campaign Ended`;
-  document.getElementById("summary-subtitle").textContent =
-    `${st.regionTag} • Philosophy: ${game.philosophy} • Time Survived: ${formatSeconds(game.elapsedSeconds)}`;
+    : `${game.stateName} — Campaign Ended`);
+  setElText("summary-subtitle",
+    `${st.regionTag} • Philosophy: ${game.philosophy} • Time Survived: ${formatSeconds(game.elapsedSeconds)}`);
 
-  document.getElementById("summary-stats-grid").innerHTML = `
+  setElHtml("summary-stats-grid", `
     <div class="summary-stat-box">
       <span class="label">Final Era Reached</span>
       <span class="value">Era ${game.era} (Floor: ${floor})</span>
@@ -1267,35 +1271,39 @@ function openSummaryScreen() {
       <span class="label">Offensive Raids Won</span>
       <span class="value">${game.raidsWon}</span>
     </div>
-  `;
+  `);
 
-  document.getElementById("summary-minor-stats").innerHTML = `
+  setElHtml("summary-minor-stats", `
     <div class="minor-stat-chip"><span>Floods</span><strong>${game.minorStats.floods}</strong></div>
     <div class="minor-stat-chip"><span>River Diversions</span><strong>${game.minorStats.riverDiversions}</strong></div>
     <div class="minor-stat-chip"><span>Droughts / Frost / Silt</span><strong>${game.minorStats.cropDisasters}</strong></div>
     <div class="minor-stat-chip"><span>Epidemics / Fever</span><strong>${game.minorStats.epidemics}</strong></div>
     <div class="minor-stat-chip"><span>Rival & Steppe Raids</span><strong>${game.minorStats.raidsAndSteppe}</strong></div>
-  `;
+  `);
 
   const eventList = document.getElementById("summary-major-events");
-  eventList.innerHTML = "";
-  if (game.eventsFaced.length === 0) {
-    eventList.innerHTML = `<li>No events were triggered before the campaign ended.</li>`;
-  } else {
-    game.eventsFaced.forEach(ev => {
-      const li = document.createElement("li");
-      li.innerHTML = `<strong>[${ev.time} • Era ${ev.era}] ${ev.title}:</strong> ${ev.body}<br/><span class="hint">Primary Source: ${ev.source}</span>`;
-      eventList.appendChild(li);
-    });
+  if (eventList) {
+    eventList.innerHTML = "";
+    if (game.eventsFaced.length === 0) {
+      eventList.innerHTML = `<li>No events were triggered before the campaign ended.</li>`;
+    } else {
+      game.eventsFaced.forEach(ev => {
+        const li = document.createElement("li");
+        li.innerHTML = `<strong>[${ev.time} • Era ${ev.era}] ${ev.title}:</strong> ${ev.body}<br/><span class="hint">Primary Source: ${ev.source}</span>`;
+        eventList.appendChild(li);
+      });
+    }
   }
 
   const takeaway = document.getElementById("summary-takeaway");
-  takeaway.style.whiteSpace = "pre-line";
-  takeaway.textContent = [
-    game.outcomeReason ||
-      `Ruling ${game.stateName} (${st.regionTag}) illustrates how geography, population sustainability, and shifting Warring States alliances shaped survival between 475 and 221 BCE.`,
-    getEventRecap()
-  ].filter(Boolean).join("\n\n");
+  if (takeaway) {
+    takeaway.style.whiteSpace = "pre-line";
+    takeaway.textContent = [
+      game.outcomeReason ||
+        `Ruling ${game.stateName} (${st.regionTag}) illustrates how geography, population sustainability, and shifting Warring States alliances shaped survival between 475 and 221 BCE.`,
+      getEventRecap()
+    ].filter(Boolean).join("\n\n");
+  }
 
   showScreen("summary-screen");
 }
