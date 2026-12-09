@@ -347,6 +347,7 @@ function createInitialState(stateKey) {
     lastEventId: null,
     triggeredHistoricalEvents: {},
     majorEventsFaced: [],
+    eventsFaced: [], // every event pop-up, used by the Historical Summary
     outcome: null, // "victory" | "defeat"
     outcomeReason: "",
     minorStats: {
@@ -1222,6 +1223,20 @@ function fightEndgameBoss(forcedByTimer = false) {
   }
 }
 
+// Short era-by-era recap; repeated events are counted instead of listed twice
+function getEventRecap() {
+  if (game.eventsFaced.length === 0) return "";
+  const lines = ERAS.map(er => {
+    const counts = {};
+    game.eventsFaced.filter(ev => ev.era === er.num).forEach(ev => {
+      counts[ev.title] = (counts[ev.title] || 0) + 1;
+    });
+    const items = Object.entries(counts).map(([title, n]) => (n > 1 ? `${title} (x${n})` : title));
+    return items.length ? `Era ${er.num}: ${items.join("; ")}.` : "";
+  }).filter(Boolean);
+  return [`You faced ${game.eventsFaced.length} events:`, ...lines].join("\n");
+}
+
 function openSummaryScreen() {
   if (!game) return;
   const st = STATES[game.stateKey];
@@ -1264,20 +1279,23 @@ function openSummaryScreen() {
 
   const eventList = document.getElementById("summary-major-events");
   eventList.innerHTML = "";
-  if (game.majorEventsFaced.length === 0) {
-    eventList.innerHTML = `<li>No major historical milestones were triggered before the campaign ended.</li>`;
+  if (game.eventsFaced.length === 0) {
+    eventList.innerHTML = `<li>No events were triggered before the campaign ended.</li>`;
   } else {
-    game.majorEventsFaced.forEach(ev => {
+    game.eventsFaced.forEach(ev => {
       const li = document.createElement("li");
-      const srcHtml = ev.source ? `<br/><span class="hint">Primary Source: ${ev.source}</span>` : "";
-      li.innerHTML = `<strong>[${ev.time} • Era ${ev.era}] ${ev.label}:</strong> ${ev.detail}${srcHtml}`;
+      li.innerHTML = `<strong>[${ev.time} • Era ${ev.era}] ${ev.title}:</strong> ${ev.body}<br/><span class="hint">Primary Source: ${ev.source}</span>`;
       eventList.appendChild(li);
     });
   }
 
-  document.getElementById("summary-takeaway").textContent =
+  const takeaway = document.getElementById("summary-takeaway");
+  takeaway.style.whiteSpace = "pre-line";
+  takeaway.textContent = [
     game.outcomeReason ||
-    `Ruling ${game.stateName} (${st.regionTag}) illustrates how geography, population sustainability, and shifting Warring States alliances shaped survival between 475 and 221 BCE.`;
+      `Ruling ${game.stateName} (${st.regionTag}) illustrates how geography, population sustainability, and shifting Warring States alliances shaped survival between 475 and 221 BCE.`,
+    getEventRecap()
+  ].filter(Boolean).join("\n\n");
 
   showScreen("summary-screen");
 }
@@ -1435,6 +1453,9 @@ function logEvent(msg) {
 
 function showModal(tag, title, body, quote = "", citation = "") {
   if (game) game.paused = true;
+  if (game && citation) {
+    game.eventsFaced.push({ era: game.era, time: formatSeconds(game.elapsedSeconds), title, body, source: citation });
+  }
   document.getElementById("modal-tag").textContent = tag;
   document.getElementById("modal-title").textContent = title;
   const bodyEl = document.getElementById("modal-body");
