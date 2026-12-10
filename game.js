@@ -1,5 +1,5 @@
 // ============================================================
-// TUNABLE GAME BALANCE PARAMETERS (All TBD numbers live here!)
+// Variable
 // ============================================================
 const CONFIG = {
   tickMs: 1000,                   // 1 second per tick
@@ -30,7 +30,7 @@ const CONFIG = {
 };
 
 // ============================================================
-// ALL 7 WARRING STATES (PLAYABLE CARDS + MAJOR STATE GEOGRAPHY)
+// 7 states info 
 // ============================================================
 const STATES = {
   qin: {
@@ -277,7 +277,7 @@ const BIBLIOGRAPHY = [
 ];
 
 // ============================================================
-// SCREEN NAVIGATION & STATE SELECTION CARDS
+// sekect screen
 // ============================================================
 function showScreen(screenId) {
   document.querySelectorAll(".screen").forEach(sc => sc.classList.remove("active"));
@@ -327,12 +327,11 @@ function selectPlayableState(stateKey) {
 }
 
 // ============================================================
-// GAME STATE & LOOP
+// base game
 // ============================================================
 let game = null;
 let loopId = null;
 
-// Base costs follow an approximate 1 : 3 : 1.5 ratio (Wood : Wheat : Metal)
 function createInitialState(stateKey) {
   const tpl = STATES[stateKey];
   return {
@@ -582,7 +581,7 @@ function gameTick() {
 }
 
 // ============================================================
-// MAJOR STATE & TURNING-POINT EVENTS
+// Historical events (check if all correct)
 // ============================================================
 function triggerPartitionOfJin() {
   const isJinSuccessor = ["han", "zhao", "wei"].includes(game.stateKey);
@@ -756,7 +755,7 @@ function triggerChangpingCrisis() {
 }
 
 // ============================================================
-// ACTIVE PLAYER DECREES & FRONTIER ACTIONS
+// buffs
 // ============================================================
 function issueReformDecree() {
   if (!game || game.paused || game.gameOver || game.decreeCooldown > 0) return;
@@ -783,7 +782,7 @@ function fortifyFrontier() {
 }
 
 // ============================================================
-// ERA ADVANCEMENT & HISTORICAL POP-UPS
+// pop up events
 // ============================================================
 function advanceEra(newEra) {
   game.era = newEra;
@@ -827,7 +826,7 @@ function advanceEra(newEra) {
 }
 
 // ============================================================
-// GEOGRAPHY- & ERA-SPECIFIC CRISES & RIVAL RAIDS
+// geo based event
 // ============================================================
 function pickNextEventId() {
   if (game.era === 2 && !game.triggeredHistoricalEvents.battleOfMaling) {
@@ -1057,7 +1056,7 @@ function triggerRandomEvent() {
 }
 
 // ============================================================
-// MANUAL TASKS, UPGRADES & OFFENSIVE RAIDS
+// game 2
 // ============================================================
 function manualGather(type) {
   if (!game || game.paused || game.gameOver) return;
@@ -1309,7 +1308,7 @@ function openSummaryScreen() {
 }
 
 // ============================================================
-// UI RENDERING, TIMELINE & MODALS
+// misc.
 // ============================================================
 function formatSeconds(sec) {
   const s = Math.max(0, Math.floor(sec));
