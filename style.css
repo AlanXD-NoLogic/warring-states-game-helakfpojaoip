@@ -7,7 +7,6 @@
   --accent-dark: #631d0f;
   --border: #d8cbb8;
 
-  /* Calligraphy for main display text; Times New Roman for smaller text */
   --font-calligraphy: "Ma Shan Zheng", "Pinyon Script", "Alex Brush", "Brush Script MT", cursive;
   --font-body: "Times New Roman", Times, Georgia, serif;
 }
@@ -24,7 +23,7 @@ body {
   line-height: 1.5;
 }
 
-/* Main headings & prominent titles */
+
 h1,
 h2,
 h3,
@@ -60,7 +59,7 @@ h4 {
   margin: 0 0 6px;
 }
 
-/* Calligraphic accents on big action buttons & stat numbers */
+
 .btn.large,
 .res-val {
   font-family: var(--font-calligraphy);
@@ -78,7 +77,7 @@ h4 {
   font-weight: 400;
 }
 
-/* Keep smaller text, descriptions, hints, badges, and logs crisp in Times New Roman */
+
 p,
 .subtitle,
 .intro-text,
@@ -221,7 +220,7 @@ p,
   border-color: #6b5b4b;
 }
 
-/* STATE SELECTION CARDS */
+
 .border-note {
   background: #faf5ec;
   border: 1px solid var(--border);
@@ -267,7 +266,7 @@ p,
   margin: 0;
 }
 
-/* GAMEPLAY LAYOUT */
+
 .era-display {
   display: flex;
   gap: 14px;
@@ -400,7 +399,7 @@ p,
   padding-bottom: 4px;
 }
 
-/* SIDE TIMELINE */
+
 .timeline-list {
   display: flex;
   flex-direction: column;
@@ -431,7 +430,7 @@ p,
   font-size: 0.9rem;
 }
 
-/* ENDGAME HISTORICAL SUMMARY */
+
 .summary-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -485,7 +484,7 @@ p,
   gap: 10px;
 }
 
-/* MODAL */
+
 .modal-overlay {
   position: fixed;
   inset: 0;
